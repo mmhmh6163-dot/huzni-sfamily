@@ -750,8 +750,7 @@ body {
   border: 2px solid rgba(255,255,255,.2);
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; color: #fff; flex-shrink: 0;
-}
-.model-opt.selected .m-check {
+}.model-opt.selected .m-check {
   background: #5eb8ff; border-color: #5eb8ff;
 }
 
@@ -1187,6 +1186,15 @@ body {
       <div class="m-check"><i class="fas fa-check"></i></div>
     </div>
 
+    <div class="model-opt" data-model="audio" onclick="selectModel('audio', this)">
+      <div class="m-icon" style="background:linear-gradient(135deg,#00b894,#0984e3);"><i class="fas fa-microphone-lines"></i></div>
+      <div class="m-info">
+        <div class="m-name">🎙️ Voice / MP3</div>
+        <div class="m-desc">OpenAI TTS · Natural speech &amp; MP3 download</div>
+      </div>
+      <div class="m-check"><i class="fas fa-check"></i></div>
+    </div>
+
     <div class="model-opt" data-model="video" onclick="selectModel('video', this)">
       <div class="m-icon" style="background:linear-gradient(135deg,#FF6B35,#7c3aed);"><i class="fas fa-video"></i></div>
       <div class="m-info">
@@ -1418,7 +1426,7 @@ let userProfile = null;
 
 let currentModel = 'fast';
 let currentMode = 'chat';
-const MODEL_LABELS = { fast: 'Fast', vision: 'Vision', smart: 'Smart', image: 'Image', video: 'Video (VIP)' };
+const MODEL_LABELS = { fast: 'Fast', vision: 'Vision', smart: 'Smart', image: 'Image', audio: 'Voice MP3', video: 'Video (VIP)' };
 const MODE_LABELS = { chat: 'Chat', concise: 'Concise', detailed: 'Detailed', coder: 'Coder', writer: 'Writer', tutor: 'Tutor' };
 
 let recognition = null;
@@ -1439,8 +1447,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof authReady !== 'undefined' && authReady) {
       clearInterval(check);
       initChat();
-    }
-  }, 100);
+    }}, 100);
 
   const fileInput = document.getElementById('fileInput');
   if (fileInput) fileInput.addEventListener('change', onFilePicked);
@@ -1529,7 +1536,12 @@ function updateWalletUI() {
 async function checkVipStatus() {
   if (!currentUser) return;
   try {
-    if (currentProfile?.is_vip || currentProfile?.plan === 'studio_vip') {
+    if (
+      currentProfile?.is_vip ||
+      currentProfile?.is_admin ||
+      currentProfile?.role === 'admin' ||
+      currentProfile?.plan === 'studio_vip'
+    ) {
       isVipUser = true;
     } else {
       const { data } = await supabaseClient
@@ -1702,7 +1714,7 @@ async function loadImageQuota() {
   voiceSecondsUsedToday = parseInt(localStorage.getItem(voiceKey) || '0', 10);
 
   try {
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const since = new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z';
     const { data, error } = await supabaseClient
       .from('ai_image_usage')
       .select('id')
@@ -2161,9 +2173,7 @@ function renderMarkdown(text, lang) {
     if (!block) return '';
     const escapedCode = escapeHtml(block.code);
     return `<pre><button class="copy-code" onclick="copyCodeBlock(this)">Copy</button><code>${escapedCode}</code></pre>`;
-  });
-
-  return html;
+  });return html;
 }
 
 function copyCodeBlock(btn) {
@@ -2280,8 +2290,10 @@ function createMessageEl(msg, index) {
       mediaActions = `<div class="media-actions"><a href="${url}" download="arizona-ai-image.png" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download</a></div>`;
     } else if (msg.media_type === 'video') {
       mediaHtml = `<div class="media"><video src="${url}" controls playsinline preload="metadata"></video></div>`;
+      mediaActions = `<div class="media-actions"><a href="${url}" download="arizona-ai-video.mp4" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download Video</a></div>`;
     } else if (msg.media_type === 'audio') {
       mediaHtml = `<div class="media"><audio src="${url}" controls preload="metadata"></audio></div>`;
+      mediaActions = `<div class="media-actions"><a href="${url}" download="arizona-ai-voice.mp3" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download MP3</a></div>`;
     }
   }
 
@@ -2827,8 +2839,7 @@ function renderAttachPreview() {
     <div style="position:relative;">
       <div class="thumb">
         <img src="${pendingFileUrls[i]}" alt="">
-      </div>
-      <button class="remove" style="position:absolute;top:-4px;right:-4px;background:rgba(255,71,87,.9);border-radius:50%;width:18px;height:18px;padding:0;font-size:10px;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;"
+      </div> <button class="remove" style="position:absolute;top:-4px;right:-4px;background:rgba(255,71,87,.9);border-radius:50%;width:18px;height:18px;padding:0;font-size:10px;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;"
               onclick="removeAttach(${i})">
         <i class="fas fa-times"></i>
       </button>
@@ -2907,7 +2918,24 @@ function wantsImage(text) {
 
 function wantsVideo(text) {
   const t = (text || '').toLowerCase();
-  return (t.includes("create video") || t.includes("generate video") || t.includes("make a video") || t.includes("صمم فيديو")) && !t.includes("can you");
+  if (!t) return false;
+  if (t.length < 90 && /\b(can you|how do i|are you)\b/.test(t)) return false;
+  return /\b(create|generate|make|produce|render|animate)\b.*\b(video|vidoe|movie|clip|reel|animation)\b/i.test(t) ||
+         /(فيديو|ڤیدیۆ).*(دروست|صمم|أنشئ|انشئ)/.test(t);
+}
+
+function wantsAudio(text) {
+  const t = (text || '').toLowerCase();
+  if (!t) return false;
+  return /\b(generate|create|make|produce|say|read|speak)\b.*\b(music|song|audio|mp3|voice|speech|voiceover)\b/i.test(t);
+}
+
+async function registerVoiceUse(seconds = 20) {
+  if (!currentUser || isVipUser) return;
+  voiceSecondsUsedToday += seconds;
+  const voiceKey = `az_voice_used_${currentUser.id}_${new Date().toISOString().slice(0,10)}`;
+  localStorage.setItem(voiceKey, voiceSecondsUsedToday.toString());
+  updateQuotaBadge();
 }
 
 /* ============================================================
@@ -2927,6 +2955,7 @@ async function sendMessage() {
 
   const imageIntent = wantsImage(text) || currentModel === 'image';
   const videoIntent = wantsVideo(text) || currentModel === 'video';
+  const audioIntent = wantsAudio(text) || currentModel === 'audio';
 
   if (videoIntent && !isVipUser) {
     openPlanModal();
@@ -3015,8 +3044,8 @@ async function sendMessage() {
 
     const payload = {
       messages: payloadMessages,
-      model: imageIntent ? 'image' : videoIntent ? 'video' : currentModel,
-      stream: !imageIntent && !videoIntent,
+      model: imageIntent ? 'image' : videoIntent ? 'video' : audioIntent ? 'audio' : currentModel,
+      stream: !imageIntent && !videoIntent && !audioIntent,
       mode: currentMode,
       lang: detectedLang,
       force_lang: detectedLang,
@@ -3086,18 +3115,106 @@ async function sendMessage() {
       return;
     }
 
-    if (videoIntent) {
+    if (audioIntent) {
+      if (!isVipUser && voiceSecondsUsedToday >= DAILY_VOICE_LIMIT_SEC) {
+        typingEl.remove();
+        toast('Daily 20s free MP3 limit reached. Upgrade to VIP for unlimited.');
+        openPlanModal();
+        return;
+      }
+
       const { data, error } = await supabaseClient.functions.invoke('ai-chat', { body: payload });
       typingEl.remove();
-      if (error) throw error;
+      if (error) throw new Error(error.message || 'Audio generation failed');
+
+      const audioUrl = data?.audio_url || data?.media_url || '';
+      if (!audioUrl) throw new Error(data?.details || data?.error || 'No audio returned.');
+
+      await registerVoiceUse(20);
+      const assistantMsg = {
+        role: 'assistant',
+        content: data?.reply || '🎵 Your audio is ready!',
+        media_url: audioUrl,
+        media_type: 'audio'
+      };
+      messages.push(assistantMsg);
+      try {
+        await supabaseClient.from('ai_messages').insert({
+          chat_id: currentChatId,
+          role: 'assistant',
+          content: assistantMsg.content,
+          media_url: assistantMsg.media_url,
+          media_type: 'audio'
+        });
+      } catch (_) {}
+      renderMessages();
+      return;
+    }
+
+    if (videoIntent) {
+      const bubbleEl = document.getElementById('streamBubble');
+      if (bubbleEl) bubbleEl.innerHTML = '🎬 Starting video render…';
+
+      const { data, error } = await supabaseClient.functions.invoke('ai-chat', { body: payload });
+      if (error) {
+        typingEl.remove();
+        throw new Error(error.message || 'Video generation failed');
+      }
+
+      let finalData = data;
+      let elapsed = 12;
+
+      while (finalData?.status === 'pending' || finalData?.status === 'in_progress') {
+        if (elapsed >= 180) {
+          typingEl.remove();
+          throw new Error('Video generation timed out. Please try again.');
+        }
+        if (bubbleEl) {
+          bubbleEl.innerHTML = `🎬 Rendering HD video… (${elapsed}s)`;
+        }
+        await new Promise(r => setTimeout(r, 4000));
+        elapsed += 4;
+
+        const { data: pollRes, error: pollErr } = await supabaseClient.functions.invoke('ai-chat', {
+          body: {
+            action: 'poll_video',
+            job_id: finalData.job_id,
+            polling_url: finalData.polling_url
+          }
+        });
+        if (pollErr) {
+          typingEl.remove();
+          throw new Error(pollErr.message || 'Video polling failed');
+        }
+        finalData = pollRes;
+        if (finalData?.status === 'failed') {
+          typingEl.remove();
+          throw new Error(finalData?.details || finalData?.error || 'Video generation failed');
+        }
+      }
+
+      typingEl.remove();
+      const videoUrl = finalData?.video_url || finalData?.media_url || '';
+      if (!videoUrl) {
+        throw new Error(finalData?.details || finalData?.error || 'No playable video URL returned.');
+      }
 
       const assistantMsg = {
         role: 'assistant',
-        content: data.reply || '🎬 Here is your VIP generated video:',
-        media_url: data.video_url,
+        content: finalData?.reply || '🎬 Your video is ready!',
+        media_url: videoUrl,
         media_type: 'video'
       };
       messages.push(assistantMsg);
+      try {
+        await supabaseClient.from('ai_messages').insert({
+          chat_id: currentChatId,
+          role: 'assistant',
+          content: assistantMsg.content,
+          media_url: videoUrl,
+          media_type: 'video'
+        });
+      } catch (_) {}
       renderMessages();
       return;
     }
