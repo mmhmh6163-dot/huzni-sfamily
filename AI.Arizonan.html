@@ -2858,23 +2858,51 @@ function clearAttachment() {
    SMART INTENT DETECTION (ACTUAL DESCRIPTIONS ONLY)
    ============================================================ */
 function wantsImage(text) {
-  const t = (text || '').trim().toLowerCase();
+  const t = String(text || '').trim().toLowerCase();
+  if (!t) return false;
 
-  // Exclude conversational meta-questions
-  const conversationalChecks = [
-    "are you ready", "can you create", "can you draw", "can you make an image",
-    "will you create", "do you know how to draw", "هل أنت مستعد", "هل تقدر ترسم"
+  // A user can always select Image mode explicitly; this function
+  // detects natural-language image requests while avoiding questions.
+  const questionOnly = [
+    'are you ready', 'can you create', 'can you draw',
+    'can you make an image', 'how do i create an image',
+    'هل يمكنك إنشاء صورة', 'هل تستطيع رسم', 'ئایا دەتوانیت وێنە',
+    'دەتوانیت وێنە', 'можешь создать изображение'
   ];
-  if (conversationalChecks.some(c => t.includes(c)) && t.length < 50) {
-    return false;
-  }
+  if (t.length < 100 && questionOnly.some(p => t.includes(p))) return false;
 
-  const triggers = [
-    "draw", "paint", "generate an image of", "create an image of", "picture of",
-    "photo of", "illustration of", "render a 3d", "design a logo of", "wallpaper of",
-    "ارسم", "صمم صورة ل", "ولد صورة ل", "صورة لـ", "رسم لـ", "کێشا", "وێنەیەک", "تصویر از"
+  // Image nouns across the languages listed in this app's language picker.
+  const imageNoun = /\b(image|images|picture|pictures|photo|photos|photograph|artwork|illustration|drawing|wallpaper|logo|bild|bilder|foto|fotos|imagen|imágenes|dibujo|dessin|photo|image|resim|görsel|fotoğraf|afbeelding|afbeeldingen|afbeelding|zdjęcie|zdjęcia|картинка|изображение|图片|照片|画像|写真|그림|사진|تصویر|عکس|صورة|صور|رسم|وێنە|وێنەیەک|وێنەکان)\b|صورة|صور|رسم|تصویر|عکس|وێنە|وێنەیەک|وێنەکان/i;
+
+  // Creation verbs and common request phrases in supported languages.
+  const createVerb = /\b(create|make|generate|draw|paint|design|render|produce|สร้าง|สร้างภาพ|dibuja|dibujar|crear|crea|genera|generar|erstelle|erstellen|zeichnen|zeichne|créer|crée|dessiner|générer|oluştur|oluşturmak|çiz|tasarla|buat|ciptakan|hasilkan|tạo|vẽ|tạo ra|作成|生成|描いて|만들어|그려|생성|создай|создать|нарисуй|сгенерируй|أنشئ|انشئ|اصنع|ارسم|صمم|ولّد|بکێشە|دروست|بکە|دروستبکە|وێنەکە|بساز|ایجاد|طراحی|رسم کن)\b|أنشئ|انشئ|اصنع|ارسم|صمم|ولّد|بکێشە|دروست بکە|دروستی بکە|وێنە دروست بکە|وێنەیەک دروست بکە|بساز|ایجاد کن|طراحی کن|رسم کن/i;
+
+  const directPhrases = [
+    'generate an image', 'create an image', 'create for me an image',
+    'make me an image', 'make an image', 'generate a picture',
+    'create a picture', 'generate a photo', 'create a photo',
+    'draw me', 'draw a', 'make me a picture',
+    'أنشئ لي صورة', 'انشئ لي صورة', 'اصنع لي صورة', 'ارسم لي',
+    'صمم لي صورة', 'وێنەیەک دروست بکە', 'وێنە دروست بکە',
+    'وێنە بۆم دروست بکە', 'وێنەکەم بۆ دروست بکە',
+    'تصویر بساز', 'یک تصویر بساز', 'تصویر ایجاد کن',
+    'resim oluştur', 'bir resim oluştur', 'haz una imagen',
+    'crea una imagen', 'erstelle ein bild', 'crée une image',
+    'создай изображение', 'создай картинку', '画像を作って', '그림을 만들어'
   ];
-  return triggers.some(k => t.includes(k));
+  if (directPhrases.some(p => t.includes(p))) return true;
+
+  // Natural phrase order: creation verb + image noun, or image noun + description.
+  if (createVerb.test(t) && imageNoun.test(t)) return true;
+  if (/\b(image|picture|photo|imagen|bild|resim|görsel)\s+(of|showing|with|for)\b/i.test(t) && createVerb.test(t)) return true;
+
+  // Sorani/Kurdish and Arabic/Persian constructions where word boundaries
+  // are not always represented consistently.
+  if (/(وێنە).*(دروست|بکە|بکێشە|نیشان)/.test(t)) return true;
+  if (/(صورة|صور).*(أنشئ|انشئ|اصنع|ارسم|صمم|ولد)/.test(t)) return true;
+  if (/(تصویر|عکس).*(بساز|ایجاد|طراحی|رسم)/.test(t)) return true;
+
+  return false;
 }
 
 function wantsVideo(text) {
@@ -3006,27 +3034,53 @@ async function sendMessage() {
     if (imageIntent) {
       const { data, error } = await supabaseClient.functions.invoke('ai-chat', { body: payload });
       typingEl.remove();
-      if (error) throw error;
-      if (data?.image_url) {
-        await registerImageUse(text || 'image');
+
+      if (error) {
+        let detail = error.message || 'The image request failed.';
+        // Supabase FunctionsHttpError may carry the Edge Function response.
+        try {
+          const response = error.context;
+          if (response && typeof response.clone === 'function') {
+            const bodyText = await response.clone().text();
+            if (bodyText) {
+              try {
+                const parsed = JSON.parse(bodyText);
+                detail = parsed.details || parsed.error || bodyText;
+              } catch (_) { detail = bodyText; }
+            }
+          }
+        } catch (_) {}
+        throw new Error(`Image generation failed: ${detail}`);
       }
+
+      const generatedUrl = data?.image_url || data?.media_url || '';
+      if (!generatedUrl) {
+        const detail = data?.details || data?.error || 'The image provider did not return an image URL.';
+        throw new Error(`Image generation failed: ${detail}`);
+      }
+
+      // Count only confirmed successful generations.
+      await registerImageUse(text || 'image');
 
       const assistantMsg = {
         role: 'assistant',
-        content: data.reply || 'Here is your generated image 🎨',
-        media_url: data.image_url,
-        media_type: 'image'
+        content: data?.reply || 'Your image has been generated successfully.',
+        media_url: generatedUrl,
+        media_type: data?.media_type || 'image'
       };
       messages.push(assistantMsg);
       try {
-        await supabaseClient.from('ai_messages').insert({
+        const { error: saveError } = await supabaseClient.from('ai_messages').insert({
           chat_id: currentChatId,
           role: 'assistant',
           content: assistantMsg.content,
           media_url: assistantMsg.media_url,
           media_type: assistantMsg.media_type
         });
-      } catch (e) {}
+        if (saveError) console.warn('[Arizona AI] Could not save image message:', saveError.message);
+      } catch (saveError) {
+        console.warn('[Arizona AI] Could not save image message:', saveError);
+      }
       renderMessages();
       autoSpeakLast();
       return;
@@ -3160,10 +3214,11 @@ async function sendMessage() {
     autoSpeakLast();
 
   } catch (e) {
-    console.error(e);
+    console.error('[Arizona AI] Request failed:', e);
     const t = document.getElementById('streamBubble');
     if (t) t.parentElement.parentElement.remove();
-    messages.push({ role: 'assistant', content: '⚠️ Connection error. Please try again.' });
+    const detail = (e && e.message) ? e.message : 'Please try again.';
+    messages.push({ role: 'assistant', content: `⚠️ ${detail}` });
     renderMessages();
   } finally {
     isSending = false;
