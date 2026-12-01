@@ -2352,7 +2352,7 @@
                     <i class="fas fa-external-link-alt"></i> Open
                 </a>
             </div>
-            <iframe id="linkModalFrame" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+            <iframe id="linkModalFrame" sandbox="allow-scripts allow-popups"></iframe>
         </div>
         <!-- LISTENING OVERLAY -->
         <div class="listening-overlay" id="listeningOverlay">
@@ -2373,6 +2373,22 @@
         <div class="toast-mini" id="toastMini"></div>
         <script src="auth.js"></script>
         <script>
+            // Convert provider/network/backend failures into clear user-facing messages.
+            // Keep raw provider details in server logs, not in the chat transcript.
+            function friendlyAiError(error) {
+                const raw = String(error?.message || error || '').trim();
+                const msg = raw.toLowerCase();
+                if (!navigator.onLine) return 'You appear to be offline. Check your internet connection and try again.';
+                if (/401|unauthorized|authentication required|sign in again/.test(msg)) return 'Your session may have expired. Please sign in again, then retry.';
+                if (/daily (image|video|audio) limit|quota|usage limit/.test(msg)) return 'You have reached the current usage limit. Please try again later or check your plan.';
+                if (/429|too many requests|rate limit/.test(msg)) return 'The AI service is receiving too many requests right now. Please wait a moment and try again.';
+                if (/503|502|504|500|high demand|overloaded|temporarily unavailable|server busy|upstream/.test(msg)) return 'The AI servers are busy at the moment. Please wait a little and try again.';
+                if (/413|payload too large|file too large/.test(msg)) return 'That upload is too large. Please choose a smaller file and try again.';
+                if (/failed to fetch|networkerror|load failed|connection/.test(msg)) return 'A connection problem interrupted the request. Please check your internet and try again.';
+                if (/aborterror|aborted/.test(msg)) return 'The request was cancelled.';
+                return 'Something went wrong while processing your request. Please try again in a moment.';
+            }
+
             const LANG_NAMES = {
                 en: 'English',
                 ar: 'Arabic',
@@ -3933,7 +3949,7 @@
                     if (e?.name !== 'AbortError') {
                         messages.push({
                             role: 'assistant',
-                            content: `⚠️ ${e?.message || 'Please try again.'}`
+                            content: `⚠️ ${friendlyAiError(e)}`
                         });
                         renderMessages();
                     }
@@ -4193,7 +4209,7 @@
                         t.parentElement.parentElement.remove();
                     messages.push({
                         role: 'assistant',
-                        content: `⚠️ ${e?.message || 'Please try again.'}`
+                        content: `⚠️ ${friendlyAiError(e)}`
                     });
                     renderMessages();
                 } finally {
