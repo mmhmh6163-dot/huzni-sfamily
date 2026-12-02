@@ -2259,6 +2259,16 @@
                     <button class="mode-chip" data-ratio="16:9" onclick="selectRatio('16:9', this)">16:9 Wide</button>
                     <button class="mode-chip" data-ratio="9:16" onclick="selectRatio('9:16', this)">9:16 Reel</button>
                 </div>
+                <h3 style="margin-top: 14px;">AI Provider</h3>
+                <div class="mode-chips" id="providerChips" role="group" aria-label="Choose AI provider">
+                    <button type="button" class="mode-chip active" data-provider="gemini" onclick="selectProvider('gemini', this)">
+                        <i class="fas fa-star"></i> Gemini
+                    </button>
+                    <button type="button" class="mode-chip" data-provider="openai" onclick="selectProvider('openai', this)">
+                        <i class="fas fa-brain"></i> OpenAI
+                    </button>
+                </div>
+                <p style="font-size:11px;color:rgba(255,255,255,.48);text-align:center;margin:0 0 12px;line-height:1.5;">Your assistant remains AI Arizonan. Provider choice applies to text chat; image, video and music tools continue using their configured media engine.</p>
                 <h3 style="margin-top: 14px;">AI.Arizonan Engine</h3>
                 <div class="model-opt selected" data-model="fast" onclick="switchTool('fast', true)">
                     <div class="m-icon fast">
@@ -2564,7 +2574,8 @@
               , userProfile = null;
             let currentModel = 'fast'
               , currentMode = 'chat'
-              , currentRatio = 'auto';
+              , currentRatio = 'auto'
+              , currentProvider = (localStorage.getItem('az_ai_provider') === 'openai' ? 'openai' : 'gemini');
             const MODEL_LABELS = {
                 fast: 'Fast',
                 vision: 'Vision',
@@ -2840,7 +2851,14 @@
                 await saveUserProfile();
             }
 
-            /* TOOL SWITCHER, PICKERS, DRAWER */
+            /* PROVIDER + TOOL SWITCHERS, PICKERS, DRAWER */
+            function selectProvider(provider, button) {
+                if (!['gemini', 'openai'].includes(provider)) return;
+                currentProvider = provider;
+                localStorage.setItem('az_ai_provider', provider);
+                document.querySelectorAll('[data-provider]').forEach(el => el.classList.toggle('active', el.dataset.provider === provider));
+                toast(provider === 'openai' ? 'Provider: OpenAI' : 'Provider: Gemini');
+            }
             function switchTool(model, fromModal) {
                 currentModel = model;
                 document.getElementById('modelLabel').textContent = MODEL_LABELS[model] || 'Fast';
@@ -2852,6 +2870,7 @@
                 toast(`Tool: ${MODEL_LABELS[model]}`);
                 document.getElementById('chatInput').focus();
             }
+            document.querySelectorAll('[data-provider]').forEach(el => el.classList.toggle('active', el.dataset.provider === currentProvider));
             function onInputChange(el) {
                 autoResize(el);
                 updateLangIndicator(el.value);
@@ -3117,6 +3136,7 @@
                                 content: `Create a 2-4 word title for a chat that starts with: "${t}". Only return the title, no quotes.`
                             }],
                             model: 'fast',
+                            provider: currentProvider,
                             stream: false,
                             mode: 'concise',
                             lang: 'en'
@@ -3824,6 +3844,7 @@
                         body: JSON.stringify({
                             messages: payloadMessages,
                             model: currentModel,
+                            provider: currentProvider,
                             stream: true,
                             mode: currentMode,
                             lang: detectedLang,
