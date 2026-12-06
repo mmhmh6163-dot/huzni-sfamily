@@ -249,6 +249,21 @@
                 align-items: center
             }
 
+            .status-select {
+                flex: 0 0 auto;
+                max-width: 148px;
+                min-width: 112px;
+                padding: 5px 8px;
+                border-radius: 12px;
+                border: 1px solid rgba(94,184,255,.25);
+                background: rgba(94,184,255,.08);
+                color: #dcecff;
+                font: inherit;
+                font-size: 11px;
+                outline: none;
+            }
+            .status-select option { background: #081426; color: #fff; }
+
             .messages {
                 flex: 1;
                 overflow-y: auto;
@@ -2092,6 +2107,25 @@
                     <i class="fas fa-language"></i>
                     <span id="langText">Auto</span>
                 </div>
+                <select id="replyLanguageSelect" class="status-select" aria-label="Reply language" title="Reply language" onchange="setReplyLanguage(this.value)">
+                    <option value="auto">Reply: Match me</option>
+                    <option value="en">Reply: English</option>
+                    <option value="ku">Reply: Kurdish Sorani</option>
+                    <option value="kmr">Reply: Kurdish Kurmanji</option>
+                    <option value="ar">Reply: Arabic</option>
+                    <option value="fa">Reply: Persian</option>
+                    <option value="tr">Reply: Turkish</option>
+                    <option value="de">Reply: German</option>
+                    <option value="fr">Reply: French</option>
+                    <option value="es">Reply: Spanish</option>
+                </select>
+                <select id="ttsVoiceSelect" class="status-select" aria-label="Reader voice" title="Reader voice" onchange="setTtsVoice(this.value)">
+                    <option value="Kore">Reader: Kore</option>
+                    <option value="Puck">Reader: Puck</option>
+                    <option value="Zephyr">Reader: Zephyr</option>
+                    <option value="Charon">Reader: Charon</option>
+                    <option value="Fenrir">Reader: Fenrir</option>
+                </select>
             </div>
             <div class="messages" id="messages"></div>
             <div class="attach-preview" id="attachPreview"></div>
@@ -2392,7 +2426,8 @@
             const LANG_NAMES = {
                 en: 'English',
                 ar: 'Arabic',
-                ku: 'Kurdish Sorani',
+                ku: 'Central Kurdish (Sorani)',
+                kmr: 'Northern Kurdish (Kurmanji)',
                 fa: 'Persian Farsi',
                 tr: 'Turkish',
                 de: 'German',
@@ -2418,7 +2453,8 @@
             const LANG_NATIVE = {
                 en: 'English',
                 ar: 'العربية',
-                ku: 'کوردی',
+                ku: 'کوردی (سۆرانی)',
+                kmr: 'Kurdî (Kurmancî)',
                 fa: 'فارسی',
                 tr: 'Türkçe',
                 de: 'Deutsch',
@@ -2445,7 +2481,8 @@
             const LANG_LOCALES = {
                 en: 'en-US',
                 ar: 'ar-SA',
-                ku: 'ar-IQ',
+                ku: '',
+                kmr: '',
                 fa: 'fa-IR',
                 ur: 'ur-PK',
                 tr: 'tr-TR',
@@ -2475,10 +2512,14 @@
                 const t = String(text).trim();
                 if (t.length < 2)
                     return 'en';
+                const lowerText = t.toLowerCase();
+                const kurmanjiWords = /\b( ez|tu|ew|em|hûn|hun|ne|ye|baş|başî|çawa|spas|silav|rojbaş|kurdî|kurmancî|dixwazim|dikim|çima|kengî)\b/i;
+                if (kurmanjiWords.test(' ' + lowerText))
+                    return 'kmr';
                 if (/[\u0600-\u06FF]/.test(t)) {
-                    if (/[ێڕۆڵۊئە]/.test(t))
+                    if (/[ێڕۆڵەۆ]/.test(t) || /\b(سڵاو|چۆنی|باشی|بۆچی|دەکەم|دەتوانم|کوردی|سوپاس)\b/.test(t))
                         return 'ku';
-                    if (/[پچژگ]/.test(t))
+                    if (/[پچژگ]/.test(t) && /\b(سلام|چطور|هستم|شما|فارسی|ممنون|خوبی)\b/.test(t))
                         return 'fa';
                     if (/[ٹڈڑںھہیے]/.test(t))
                         return 'ur';
@@ -2526,22 +2567,6 @@
             }
             function isRTL(lang) {
                 return RTL_LANGS.includes(lang);
-            }
-            function replyMatchesLanguage(replyText, expectedLang) {
-                if (!replyText)
-                    return true;
-                const clean = replyText.replace(/```[\s\S]*?```/g, '').replace(/`[^`]+`/g, '').trim();
-                if (clean.length < 15)
-                    return true;
-                const det = detectLanguage(clean);
-                if (det === expectedLang)
-                    return true;
-                const fam = ['ar', 'ku', 'fa', 'ur'];
-                if (fam.includes(expectedLang) && fam.includes(det))
-                    return true;
-                if (expectedLang !== 'en' && det === 'en')
-                    return false;
-                return true;
             }
 
             /* STATE & SERVER-SYNCED QUOTAS */
@@ -2592,7 +2617,10 @@
             let recognition = null
               , isListening = false
               , voiceTranscript = ''
-              , autoVoice = localStorage.getItem('az_auto_voice') !== 'off';
+              , autoVoice = localStorage.getItem('az_auto_voice') === 'on';
+            let replyLanguage = localStorage.getItem('az_reply_lang') || 'auto';
+            let selectedTtsVoice = localStorage.getItem('az_tts_voice') || 'Kore';
+            let currentReaderAudio = null;
             let currentUtterance = null
               , currentSpeakingBtn = null
               , editingMessageIndex = -1
@@ -2852,6 +2880,25 @@
                 toast(`Tool: ${MODEL_LABELS[model]}`);
                 document.getElementById('chatInput').focus();
             }
+            function setReplyLanguage(value) {
+                const allowed = ['auto', 'en', 'ku', 'kmr', 'ar', 'fa', 'tr', 'de', 'fr', 'es'];
+                replyLanguage = allowed.includes(value) ? value : 'auto';
+                localStorage.setItem('az_reply_lang', replyLanguage);
+                toast(replyLanguage === 'auto' ? 'Replies will match your message language' : `Reply language: ${LANG_NAMES[replyLanguage] || replyLanguage}`);
+            }
+            function setTtsVoice(value) {
+                const allowed = ['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir'];
+                selectedTtsVoice = allowed.includes(value) ? value : 'Kore';
+                localStorage.setItem('az_tts_voice', selectedTtsVoice);
+                toast(`Reader voice: ${selectedTtsVoice}`);
+            }
+            function syncLanguageVoiceControls() {
+                const l = document.getElementById('replyLanguageSelect');
+                const v = document.getElementById('ttsVoiceSelect');
+                if (l) l.value = replyLanguage;
+                if (v) v.value = selectedTtsVoice;
+            }
+
             function onInputChange(el) {
                 autoResize(el);
                 updateLangIndicator(el.value);
@@ -2899,6 +2946,7 @@
             }
             function toggleAutoVoice() {
                 autoVoice = !autoVoice;
+                if (!autoVoice) stopReaderAudio();
                 localStorage.setItem('az_auto_voice', autoVoice ? 'on' : 'off');
                 updateVoiceToggleUI();
                 toast(autoVoice ? '🔊 Voice ON' : '🔇 Voice OFF');
@@ -3463,74 +3511,86 @@
             function copyMessage(i) {
                 navigator.clipboard?.writeText(messages[i]?.content || '').then( () => toast('Copied ✅'));
             }
-            function getNaturalVoice(langCode) {
-                const v = window.speechSynthesis.getVoices();
-                if (!v || !v.length)
-                    return null;
-                const tl = langCode.toLowerCase().replace('_', '-')
-                  , tp = tl.split('-')[0]
-                  , nat = /(Natural|Neural|Google|Online|Wavenet|Studio|Siri|Daniel|Samantha|Arthur)/i;
-                return v.find(x => x.lang.toLowerCase() === tl && nat.test(x.name)) || v.find(x => x.lang.toLowerCase().startsWith(tp) && nat.test(x.name)) || v.find(x => x.lang.toLowerCase() === tl) || v.find(x => x.lang.toLowerCase().startsWith(tp)) || v[0];
+            function cleanTextForReader(raw) {
+                return String(raw || '').replace(/```[\s\S]*?```/g, ' Code block omitted. ').replace(/\[MAP:[^\]]+\]/gi, '').replace(/[#*_`]/g, '').replace(/\n+/g, '. ').replace(/[🖼🎨🎥🎵🔊🎉👍❤️👎✅📋💡🔔💰🤖👋✨🚀😊]/g, '').trim();
             }
-            function speakMessage(index, btn) {
+            function stopReaderAudio() {
+                if (currentReaderAudio) {
+                    currentReaderAudio.pause();
+                    currentReaderAudio.src = '';
+                    currentReaderAudio = null;
+                }
+                if (currentSpeakingBtn) {
+                    currentSpeakingBtn.classList.remove('speaking');
+                    const ic = currentSpeakingBtn.querySelector('i');
+                    if (ic) ic.className = 'fas fa-volume-up';
+                }
+                currentSpeakingBtn = null;
+            }
+            async function speakMessage(index, btn) {
                 const msg = messages[index];
                 if (!msg || !msg.content) {
                     toast('Nothing to read');
                     return;
                 }
-                if (currentSpeakingBtn === btn && window.speechSynthesis.speaking) {
-                    window.speechSynthesis.cancel();
-                    btn.classList.remove('speaking');
-                    btn.querySelector('i').className = 'fas fa-volume-up';
-                    currentSpeakingBtn = null;
-                    currentUtterance = null;
+                if (currentSpeakingBtn === btn && currentReaderAudio && !currentReaderAudio.paused) {
+                    stopReaderAudio();
                     return;
                 }
-                if (window.speechSynthesis.speaking) {
-                    window.speechSynthesis.cancel();
-                    if (currentSpeakingBtn) {
-                        currentSpeakingBtn.classList.remove('speaking');
-                        currentSpeakingBtn.querySelector('i').className = 'fas fa-volume-up';
+                stopReaderAudio();
+                const clean = cleanTextForReader(msg.content);
+                if (clean.length > 6000) toast('Reader will read the first 6,000 characters of this message.');
+                if (!clean) {
+                    toast('No readable text in this message');
+                    return;
+                }
+                if (btn) {
+                    btn.classList.add('speaking');
+                    const ic = btn.querySelector('i');
+                    if (ic) ic.className = 'fas fa-spinner fa-spin';
+                }
+                currentSpeakingBtn = btn || null;
+                try {
+                    const { data, error } = await supabaseClient.functions.invoke('ai-chat', {
+                        body: {
+                            action: 'speak_text',
+                            text: clean.slice(0, 6000),
+                            voice_name: selectedTtsVoice
+                            // Let TTS identify the language from the actual answer text.
+                            // This also handles one-off translation requests correctly.
+                        }
+                    });
+                    if (error) throw new Error(await extractInvokeError(error, 'Reader could not generate speech'));
+                    const audioUrl = data?.audio_url || data?.media_url;
+                    if (!audioUrl) throw new Error(data?.details || data?.error || 'No speech audio was returned.');
+                    const audio = new Audio(audioUrl);
+                    currentReaderAudio = audio;
+                    audio.onended = () => stopReaderAudio();
+                    audio.onerror = () => {
+                        stopReaderAudio();
+                        toast('Reader audio could not be played');
+                    };
+                    if (btn) {
+                        const ic = btn.querySelector('i');
+                        if (ic) ic.className = 'fas fa-volume-high';
                     }
+                    await audio.play();
+                } catch (err) {
+                    stopReaderAudio();
+                    toast(err?.message || 'Reader could not generate speech');
                 }
-                const clean = msg.content.replace(/```[\s\S]*?```/g, '').replace(/\[MAP:[^\]]+\]/gi, '').replace(/[#*_`]/g, '').replace(/\n+/g, '. ').replace(/[🖼🎨🎥🎵🔊🎉👍❤️👎✅📋💡🔔💰🤖👋✨🚀😊]/g, '').trim();
-                const loc = LANG_LOCALES[detectLanguage(clean)] || 'en-US'
-                  , u = new SpeechSynthesisUtterance(clean);
-                u.lang = loc;
-                u.rate = 1.04;
-                u.pitch = 1.02;
-                const bv = getNaturalVoice(loc);
-                if (bv)
-                    u.voice = bv;
-                u.onend = u.onerror = () => {
-                    btn.classList.remove('speaking');
-                    btn.querySelector('i').className = 'fas fa-volume-up';
-                    currentSpeakingBtn = null;
-                    currentUtterance = null;
-                }
-                ;
-                currentUtterance = u;
-                currentSpeakingBtn = btn;
-                btn.classList.add('speaking');
-                btn.querySelector('i').className = 'fas fa-volume-high';
-                window.speechSynthesis.speak(u);
             }
             function autoSpeakLast() {
-                if (!autoVoice)
-                    return;
+                if (!autoVoice) return;
                 const idx = messages.length - 1;
-                if (idx < 0)
-                    return;
+                if (idx < 0) return;
                 const m = messages[idx];
-                if (!m || m.role !== 'assistant' || !m.content)
-                    return;
-                setTimeout( () => {
-                    const bs = document.querySelectorAll('.reply-actions .speak-btn')
-                      , b = bs[bs.length - 1];
-                    if (b)
-                        speakMessage(idx, b);
-                }
-                , 200);
+                if (!m || m.role !== 'assistant' || !m.content) return;
+                setTimeout(() => {
+                    const bs = document.querySelectorAll('.reply-actions .speak-btn');
+                    const b = bs[bs.length - 1];
+                    if (b) speakMessage(idx, b);
+                }, 250);
             }
             function startVoiceInput() {
                 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3544,7 +3604,14 @@
                 }
                 recognition = new SR();
                 const ct = document.getElementById('chatInput').value.trim();
-                recognition.lang = ct.length >= 2 ? (LANG_LOCALES[detectLanguage(ct)] || 'en-US') : (LANG_LOCALES[localStorage.getItem('az_lang')] || navigator.language || 'en-US');
+                const previousUserText = [...messages].reverse().find(m => m.role === 'user' && m.content)?.content || '';
+                const inputLang = replyLanguage !== 'auto' ? replyLanguage : (ct.length >= 2 ? detectLanguage(ct) : (previousUserText ? detectLanguage(previousUserText) : 'en'));
+                const recognitionLocale = LANG_LOCALES[inputLang];
+                if ((inputLang === 'ku' || inputLang === 'kmr') && !recognitionLocale) {
+                    toast('This browser does not provide reliable Kurdish speech recognition. Please type Kurdish text for now; the reader can still speak Kurdish replies.');
+                    return;
+                }
+                recognition.lang = recognitionLocale || navigator.language || 'en-US';
                 recognition.continuous = true;
                 recognition.interimResults = true;
                 voiceTranscript = '';
@@ -3802,9 +3869,7 @@
                 try {
                     const payloadMessages = messages.slice(0, upToIndex + 1).map( (m, i, arr) => {
                         const isLast = i === arr.length - 1 && m.role === 'user';
-                        let content = m.content || (isLast && attachedUrls.length ? 'Analyze this attached image.' : '');
-                        if (isLast && detectedLang !== 'en' && content)
-                            content = `[⚠️ MANDATORY: Reply ONLY in ${LANG_NAMES[detectedLang]}. Use ${LANG_NAMES[detectedLang]} script. NOT English. Every word in ${LANG_NAMES[detectedLang]}.]\n\n${content}`;
+                        const content = m.content || (isLast && attachedUrls.length ? 'Analyze this attached image.' : '');
                         return {
                             role: m.role,
                             content
@@ -3827,8 +3892,8 @@
                             stream: true,
                             mode: currentMode,
                             lang: detectedLang,
-                            force_lang: detectedLang,
-                            force_lang_name: LANG_NAMES[detectedLang],
+                            reply_language: replyLanguage,
+                            reply_language_name: replyLanguage === 'auto' ? '' : (LANG_NAMES[replyLanguage] || replyLanguage),
                             user_profile: userProfile,
                             image_url: attachedUrls[0] || undefined,
                             multi_images: attachedUrls.length > 1 ? attachedUrls : [],
@@ -3893,37 +3958,6 @@
                     }
                     if (!fullText && !mediaUrl)
                         fullText = 'No response.';
-                    if (!mediaUrl && detectedLang !== 'en' && text && !replyMatchesLanguage(fullText, detectedLang)) {
-                        toast(`Re-asking in ${LANG_NATIVE[detectedLang]}…`);
-                        try {
-                            const strictMsgs = messages.slice(0, upToIndex + 1).map( (m, i, arr) => ({
-                                role: m.role,
-                                content: i === arr.length - 1 && m.role === 'user' ? `Reply ONLY in ${LANG_NAMES[detectedLang]}. Every single word. Not English.\n\n${m.content || ''}` : (m.content || '')
-                            }));
-                            const r2 = await fetch(fnUrl, {
-                                method: 'POST',
-                                headers: {
-                                    Authorization: `Bearer ${tok}`,
-                                    'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify({
-                                    messages: strictMsgs,
-                                    model: 'smart',
-                                    stream: false,
-                                    mode: currentMode,
-                                    lang: detectedLang,
-                                    force_lang: detectedLang,
-                                    force_lang_name: LANG_NAMES[detectedLang],
-                                    user_profile: userProfile
-                                })
-                            });
-                            const d2 = await r2.json();
-                            if (d2.reply) {
-                                fullText = d2.reply;
-                                toast(`✅ Replied in ${LANG_NATIVE[detectedLang]}`);
-                            }
-                        } catch (_) {}
-                    }
                     messages.push({
                         role: 'assistant',
                         content: fullText,
@@ -4064,8 +4098,9 @@
                     stream: false,
                     mode: currentMode,
                     lang: detectedLang,
-                    force_lang: detectedLang,
-                    force_lang_name: LANG_NAMES[detectedLang],
+                    reply_language: replyLanguage,
+                    reply_language_name: replyLanguage === 'auto' ? '' : (LANG_NAMES[replyLanguage] || replyLanguage),
+                    force_lang_name: replyLanguage === 'auto' ? 'the language of the user request' : (LANG_NAMES[replyLanguage] || replyLanguage),
                     user_profile: userProfile,
                     image_url: uploadedUrls[0] || undefined,
                     multi_images: uploadedUrls.length > 1 ? uploadedUrls : [],
@@ -4346,11 +4381,7 @@
                     "'": '&#39;'
                 }[c]));
             }
-            if (typeof window !== 'undefined' && window.speechSynthesis) {
-                window.speechSynthesis.onvoiceschanged = () => {}
-                ;
-                window.speechSynthesis.getVoices();
-            }
+            syncLanguageVoiceControls();
         </script>
     </body>
 </html>
