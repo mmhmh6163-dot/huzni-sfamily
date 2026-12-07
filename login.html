@@ -1,16 +1,412 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
 <title>Sign In — Arizona AI</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="style.css">
+
+<style>
+:root {
+  --login-bg: #080d18;
+  --login-panel: rgba(15,24,41,.96);
+  --login-border: rgba(255,255,255,.10);
+  --login-text: #f5f7fb;
+  --login-muted: #9aa8bd;
+  --login-orange: #ff6b35;
+  --login-gold: #ffb20f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--login-bg);
+  color: var(--login-text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  background:
+    radial-gradient(circle at 20% 20%,rgba(0,78,137,.22),transparent 38%),
+    radial-gradient(circle at 80% 85%,rgba(255,107,53,.12),transparent 35%),
+    var(--login-bg);
+}
+
+/* Left visual panel */
+
+.login-visual {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 7%;
+  background:
+    linear-gradient(0deg,rgba(3,8,18,.95),rgba(3,8,18,.10) 75%),
+    linear-gradient(120deg,#102a46,#07101e 65%,#25170f);
+}
+
+.login-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 65% 30%,rgba(255,178,15,.18),transparent 30%),
+    radial-gradient(circle at 25% 65%,rgba(0,120,190,.22),transparent 40%);
+  pointer-events: none;
+}
+
+.visual-content {
+  position: relative;
+  z-index: 1;
+  max-width: 620px;
+}
+
+.visual-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 30px;
+  background: rgba(255,255,255,.07);
+  color: #ffd18a;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+
+.visual-content h1 {
+  font-size: clamp(38px,5vw,70px);
+  line-height: 1.05;
+  margin: 0 0 20px;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+
+.visual-content h1 span,
+.brand-name span {
+  color: var(--login-orange);
+}
+
+.visual-content p {
+  color: #c0ccdc;
+  font-size: 17px;
+  line-height: 1.8;
+  max-width: 520px;
+}
+
+.visual-footer {
+  margin-top: 45px;
+  color: #7f8da3;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* Right login panel */
+
+.login-side {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 45px 7%;
+  min-height: 100vh;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 42px 36px;
+  background: var(--login-panel);
+  border: 1px solid var(--login-border);
+  border-radius: 22px;
+  box-shadow: 0 25px 80px rgba(0,0,0,.35);
+  backdrop-filter: blur(18px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 35px;
+}
+
+.brand-icon {
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(135deg,var(--login-orange),var(--login-gold));
+  color: #101522;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.brand-name {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+.login-heading h2 {
+  font-size: 29px;
+  margin: 0 0 9px;
+}
+
+.login-heading p {
+  margin: 0 0 30px;
+  color: var(--login-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Original form field IDs preserved */
+
+.form-field {
+  margin-bottom: 19px;
+}
+
+.form-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 9px;
+  color: #dce4ef;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input-wrap > i {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8292a9;
+  font-size: 15px;
+}
+
+.form-field input {
+  width: 100%;
+  height: 52px;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(255,255,255,.045);
+  color: white;
+  border-radius: 11px;
+  padding: 0 44px;
+  font-size: 14px;
+  outline: none;
+  transition: .2s;
+}
+
+.form-field input:focus {
+  border-color: var(--login-orange);
+  box-shadow: 0 0 0 3px rgba(255,107,53,.12);
+}
+
+.form-field input::placeholder {
+  color: #738197;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #91a0b5;
+  cursor: pointer;
+  padding: 5px;
+}
+
+.form-options {
+  display: flex;
+  justify-content: flex-end;
+  margin: 3px 0 23px;
+  font-size: 12px;
+}
+
+.form-options a,
+.signup-link a,
+.login-legal a {
+  color: var(--login-orange);
+  text-decoration: none;
+}
+
+.btn-primary-full {
+  width: 100%;
+  height: 53px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(100deg,var(--login-orange),#ff914d);
+  color: #101522;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.btn-primary-full:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 25px rgba(255,107,53,.2);
+}
+
+.btn-primary-full:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Google button */
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0;
+  color: #8492a7;
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: rgba(255,255,255,.13);
+}
+
+.btn-google {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #d9dce2;
+  border-radius: 11px;
+  background: #fff;
+  color: #242832;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.btn-google:hover {
+  background: #f1f3f6;
+  transform: translateY(-2px);
+}
+
+.btn-google img {
+  width: 19px;
+  height: 19px;
+}
+
+/* Existing alerts */
+
+.form-alert {
+  display: none;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.form-alert.error {
+  color: #ffb4b4;
+  background: rgba(220,50,50,.12);
+  border: 1px solid rgba(220,50,50,.25);
+}
+
+.form-alert.success {
+  color: #a9f2c3;
+  background: rgba(30,180,90,.12);
+  border: 1px solid rgba(30,180,90,.25);
+}
+
+.signup-link {
+  text-align: center;
+  margin-top: 27px;
+  color: var(--login-muted);
+  font-size: 13px;
+}
+
+.login-legal {
+  margin-top: 30px;
+  text-align: center;
+  color: #68778d;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* Mobile */
+
+@media(max-width:850px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-visual {
+    display: none;
+  }
+
+  .login-side {
+    min-height: 100vh;
+    padding: 28px 18px;
+    background:
+      radial-gradient(circle at 50% 0%,rgba(0,78,137,.25),transparent 45%),
+      var(--login-bg);
+  }
+
+  .login-card {
+    max-width: 460px;
+    padding: 32px 25px;
+    border-radius: 19px;
+  }
+}
+
+@media(max-width:420px) {
+  .login-side {
+    padding: 18px 13px;
+  }
+
+  .login-card {
+    padding: 27px 20px;
+    border-radius: 16px;
+  }
+
+  .brand-name {
+    font-size: 18px;
+  }
+
+  .login-heading h2 {
+    font-size: 25px;
+  }
+}
+</style>
 </head>
+
 <body>
 
+<!-- Original loading overlay preserved -->
 <div id="loadingOverlay" class="loading-overlay">
   <div class="loader"></div>
   <p style="margin-top:20px;">Loading…</p>
@@ -18,115 +414,241 @@
 
 <div id="app-header"></div>
 
-<main>
-  <div class="form-card">
-    <h2>Welcome Back</h2>
-    <p class="form-sub">Sign in to your Arizona AI account</p>
+<main class="login-page">
 
-    <div class="form-alert error"   id="loginError"></div>
-    <div class="form-alert success" id="loginSuccess"></div>
+  <!-- Visual panel -->
+  <section class="login-visual">
+    <div class="visual-content">
 
-    <form id="loginForm" onsubmit="return doLogin(event)">
-      <div class="form-field">
-        <label>Email</label>
-        <input type="email" id="loginEmail" placeholder="you@example.com"
-               required autocomplete="email">
+      <div class="visual-tag">
+        <i class="fa-solid fa-sparkles"></i>
+        Welcome to the future
       </div>
 
-      <div class="form-field">
-        <label>Password</label>
-        <input type="password" id="loginPassword" placeholder="Your password"
-               required minlength="6" autocomplete="current-password">
+      <h1>
+        Think Bigger.<br>
+        Create <span>Smarter.</span>
+      </h1>
+
+      <p>
+        Discover the power of AI Arizona. Sign in to access your
+        account and continue exploring your AI-powered experience.
+      </p>
+
+      <div class="visual-footer">
+        AI ARIZONA · INTELLIGENCE FOR EVERYONE
       </div>
 
-      <div style="text-align:right; margin-bottom:10px;">
-        <a href="forgot-password.html"
-           style="font-size:13px; color:var(--az-primary); text-decoration:none;">
-          Forgot password?
-        </a>
+    </div>
+  </section>
+
+  <!-- Login panel -->
+  <section class="login-side">
+    <div class="login-card">
+
+      <div class="brand">
+        <div class="brand-icon">A</div>
+        <div class="brand-name">AI <span>ARIZONA</span></div>
       </div>
 
-      <button type="submit" class="btn-primary-full" id="loginBtn">
-        <i class="fas fa-sign-in-alt"></i> Sign In
+      <div class="login-heading">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your Arizona AI account</p>
+      </div>
+
+      <!-- Original alert IDs preserved -->
+      <div class="form-alert error" id="loginError"></div>
+      <div class="form-alert success" id="loginSuccess"></div>
+
+      <!-- Original form IDs and login handler preserved -->
+      <form id="loginForm" onsubmit="return doLogin(event)">
+
+        <div class="form-field">
+          <label for="loginEmail">Email address</label>
+          <div class="input-wrap">
+            <i class="fa-regular fa-envelope"></i>
+            <input
+              type="email"
+              id="loginEmail"
+              placeholder="you@example.com"
+              required
+              autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="loginPassword">Password</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-lock"></i>
+            <input
+              type="password"
+              id="loginPassword"
+              placeholder="Your password"
+              required
+              minlength="6"
+              autocomplete="current-password">
+
+            <button
+              type="button"
+              class="password-toggle"
+              id="togglePassword"
+              aria-label="Show password">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <a href="forgot-password.html">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-primary-full" id="loginBtn">
+          <i class="fas fa-sign-in-alt"></i> Sign In
+        </button>
+
+      </form>
+
+      <div class="auth-divider">OR CONTINUE WITH</div>
+
+      <!-- Google is intentionally inactive -->
+      <button type="button" class="btn-google" id="googleLoginBtn">
+        <img
+          src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+          alt="Google">
+        Continue with Google
       </button>
-    </form>
 
-    <p class="form-switch">
-      Don't have an account? <a href="register.html">Create one</a>
-    </p>
-  </div>
+      <div class="signup-link">
+        Don't have an account?
+        <a href="register.html">Create one</a>
+      </div>
+
+      <div class="login-legal">
+        By continuing, you agree to our
+        <a href="terms.html">Terms of Service</a>
+        and
+        <a href="privacy.html">Privacy Policy</a>.
+      </div>
+
+    </div>
+  </section>
+
 </main>
 
 <div id="app-footer"></div>
 
+<!-- Original authentication file preserved -->
 <script src="auth.js"></script>
+
 <script>
-  // Redirect if already signed in
-  document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      if (currentUser) window.location.href = 'index.html';
-    }, 300);
-  });
 
-  async function doLogin(e) {
-    e.preventDefault();
-    hideAlerts();
+// Redirect if already signed in — ORIGINAL LOGIC
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    if (currentUser) window.location.href = 'index.html';
+  }, 300);
+});
 
-    const email    = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
+// Original Supabase login — PRESERVED
+async function doLogin(e) {
+  e.preventDefault();
+  hideAlerts();
 
-    if (!email)             return showAlert('error', 'Please enter your email.');
-    if (password.length < 6) return showAlert('error', 'Password must be at least 6 characters.');
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
 
-    const btn = document.getElementById('loginBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing in…';
+  if (!email)
+    return showAlert('error', 'Please enter your email.');
 
-    try {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
+  if (password.length < 6)
+    return showAlert('error', 'Password must be at least 6 characters.');
 
-      if (error) {
-        // Handle unconfirmed email specifically
-        if (error.message && error.message.toLowerCase().includes('email not confirmed')) {
-          throw new Error(
-            'Your email is not confirmed yet. Please check your inbox (and spam folder) ' +
-            'for the confirmation link we sent you.'
-          );
-        }
-        // Handle wrong credentials
-        if (error.message && error.message.toLowerCase().includes('invalid login')) {
-          throw new Error('Incorrect email or password. Please try again.');
-        }
-        throw error;
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.innerHTML =
+    '<i class="fas fa-circle-notch fa-spin"></i> Signing in…';
+
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      if (error.message &&
+          error.message.toLowerCase().includes('email not confirmed')) {
+        throw new Error(
+          'Your email is not confirmed yet. Please check your inbox (and spam folder) for the confirmation link we sent you.'
+        );
       }
 
-      showAlert('success', '✅ Signed in! Redirecting…');
-      setTimeout(() => { window.location.href = 'index.html'; }, 700);
+      if (error.message &&
+          error.message.toLowerCase().includes('invalid login')) {
+        throw new Error('Incorrect email or password. Please try again.');
+      }
 
-    } catch (err) {
-      showAlert('error', err.message || 'Login failed. Please try again.');
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
-      return false;
+      throw error;
     }
+
+    showAlert('success', '✅ Signed in! Redirecting…');
+
+    setTimeout(() => {
+      window.location.href = 'index.html';
+    }, 700);
+
+  } catch (err) {
+    showAlert('error', err.message || 'Login failed. Please try again.');
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
 
     return false;
   }
 
-  function showAlert(type, html) {
-    hideAlerts();
-    const el = document.getElementById(type === 'error' ? 'loginError' : 'loginSuccess');
-    el.innerHTML = html;
-    el.style.display = 'block';
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-  function hideAlerts() {
-    document.getElementById('loginError').style.display   = 'none';
-    document.getElementById('loginSuccess').style.display = 'none';
-  }
+  return false;
+}
+
+// Original alert functions — PRESERVED
+function showAlert(type, html) {
+  hideAlerts();
+
+  const el = document.getElementById(
+    type === 'error' ? 'loginError' : 'loginSuccess'
+  );
+
+  el.innerHTML = html;
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function hideAlerts() {
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginSuccess').style.display = 'none';
+}
+
+// Password visibility toggle — presentation only
+document.getElementById('togglePassword').addEventListener('click', () => {
+  const password = document.getElementById('loginPassword');
+  const icon = document.querySelector('#togglePassword i');
+
+  const showing = password.type === 'text';
+
+  password.type = showing ? 'password' : 'text';
+
+  icon.className = showing
+    ? 'fa-regular fa-eye'
+    : 'fa-regular fa-eye-slash';
+});
+
+// Google — coming soon, no OAuth request is made
+document.getElementById('googleLoginBtn').addEventListener('click', () => {
+  showAlert(
+    'success',
+    'Google sign-in is coming soon! For now, please sign in using your email and password.'
+  );
+});
+
 </script>
+
 </body>
 </html>
