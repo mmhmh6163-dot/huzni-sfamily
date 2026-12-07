@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,202 +11,610 @@
 <link rel="stylesheet" href="style.css">
 
 <style>
-  /* ================= PAGE SPECIFIC STYLES ================= */
-  body {
-    background: radial-gradient(circle at 50% 0%, #1a0f0a 0%, #0a0a0a 60%);
-    min-height: 100vh;
-    padding-bottom: 40px;
+:root {
+  --reg-bg: #080d18;
+  --reg-panel: #101827;
+  --reg-primary: #ff6b35;
+  --reg-accent: #ffb20f;
+  --reg-muted: #9ca3af;
+  --reg-white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(255,107,53,.12), transparent 35%),
+    radial-gradient(circle at 85% 85%, rgba(255,178,15,.07), transparent 35%),
+    var(--reg-bg);
+  color: var(--reg-white);
+  font-family: inherit;
+}
+
+#app-header,
+#app-footer {
+  position: relative;
+  z-index: 5;
+}
+
+/* Main layout */
+.register-layout {
+  width: min(1180px, calc(100% - 40px));
+  min-height: 750px;
+  margin: 35px auto 55px;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 25px;
+  overflow: hidden;
+  background: rgba(15,23,42,.75);
+  box-shadow: 0 30px 90px rgba(0,0,0,.45);
+}
+
+/* Left promotional panel */
+.register-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(255,107,53,.19), transparent 50%),
+    linear-gradient(180deg, #172235, #0c1422);
+}
+
+.register-visual::before {
+  content: "";
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,178,15,.16);
+  top: 23%;
+  left: -100px;
+  box-shadow:
+    0 0 0 35px rgba(255,178,15,.025),
+    0 0 0 75px rgba(255,178,15,.02),
+    0 0 100px rgba(255,107,53,.10);
+}
+
+.register-visual::after {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: rgba(255,107,53,.12);
+  filter: blur(75px);
+  right: -70px;
+  bottom: 10%;
+}
+
+.visual-content,
+.visual-bottom,
+.visual-brand {
+  position: relative;
+  z-index: 1;
+}
+
+.visual-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+  color: #fff;
+  width: fit-content;
+}
+
+.visual-brand img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid rgba(255,178,15,.5);
+  background: #000;
+}
+
+.visual-brand strong {
+  display: block;
+  font-size: 17px;
+  letter-spacing: 1px;
+  font-weight: 900;
+}
+
+.visual-brand small {
+  display: block;
+  margin-top: 4px;
+  color: var(--reg-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.visual-content {
+  margin-top: 65px;
+  margin-bottom: 55px;
+}
+
+.visual-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border: 1px solid rgba(255,178,15,.3);
+  border-radius: 30px;
+  color: var(--reg-accent);
+  background: rgba(255,178,15,.07);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.visual-content h1 {
+  margin: 25px 0 18px;
+  font-size: clamp(35px, 4vw, 52px);
+  line-height: 1.12;
+  font-weight: 900;
+  letter-spacing: -1.5px;
+}
+
+.visual-content h1 span {
+  background: linear-gradient(110deg, #ff6b35, #ffcf57);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.visual-content p {
+  max-width: 390px;
+  color: #aeb8c8;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.visual-benefits {
+  display: grid;
+  gap: 17px;
+  margin-top: 32px;
+}
+
+.visual-benefit {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #d8dfeb;
+  font-size: 13px;
+}
+
+.visual-benefit i {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(255,107,53,.12);
+  color: var(--reg-accent);
+}
+
+.visual-bottom {
+  color: #78869b;
+  font-size: 11px;
+}
+
+/* Right registration panel */
+.register-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px 42px;
+  background: rgba(8,13,24,.48);
+}
+
+.register-card {
+  width: 100%;
+  max-width: 460px;
+  animation: registerFade .65s ease both;
+}
+
+@keyframes registerFade {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mobile-brand {
+  display: none;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.mobile-brand a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.mobile-brand img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.mobile-brand strong {
+  font-size: 15px;
+  letter-spacing: .7px;
+}
+
+.register-heading {
+  margin-bottom: 24px;
+}
+
+.register-heading h2 {
+  margin: 0 0 9px;
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: -.7px;
+  color: #fff;
+}
+
+.register-heading p {
+  margin: 0;
+  color: var(--reg-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Alerts */
+.form-alert {
+  display: none;
+  margin: 0 0 17px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.form-alert.error {
+  color: #fecaca;
+  background: rgba(239,68,68,.10);
+  border: 1px solid rgba(239,68,68,.25);
+}
+
+.form-alert.success {
+  color: #a7f3d0;
+  background: rgba(16,185,129,.10);
+  border: 1px solid rgba(16,185,129,.25);
+}
+
+/* Form fields */
+.form-field {
+  margin-bottom: 17px;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+
+.reg-optional {
+  font-weight: 400;
+  opacity: .65;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.reg-input-wrap {
+  position: relative;
+}
+
+.reg-input-wrap > i {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  transform: translateY(-50%);
+  color: #78869b;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.form-field input {
+  width: 100%;
+  height: 47px;
+  padding: 11px 14px 11px 43px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 10px;
+  outline: none;
+  background: rgba(0,0,0,.25);
+  color: #fff;
+  font-size: 13px;
+  transition: border-color .2s, background .2s, box-shadow .2s;
+}
+
+.form-field input::placeholder {
+  color: #687589;
+}
+
+.form-field input:focus {
+  border-color: var(--reg-primary);
+  background: rgba(0,0,0,.38);
+  box-shadow: 0 0 0 3px rgba(255,107,53,.09);
+}
+
+/* Password controls */
+.form-field .reg-pass-wrap {
+  position: relative;
+}
+
+.form-field .reg-pass-wrap input {
+  padding-right: 48px;
+}
+
+.reg-eye {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: #8491a4;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.reg-eye:hover {
+  color: #fff;
+}
+
+.reg-eye:focus-visible {
+  outline: 2px solid var(--reg-primary);
+  border-radius: 8px;
+}
+
+.reg-hint {
+  min-height: 17px;
+  margin-top: 5px;
+  color: var(--reg-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.reg-hint.ok { color: #34d399; }
+.reg-hint.bad { color: #f87171; }
+.reg-hint.wait { color: #fbbf24; }
+
+.reg-meter {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.reg-meter span {
+  flex: 1;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.12);
+  transition: background .2s;
+}
+
+.reg-meter[data-level="1"] span:nth-child(-n+1) { background: #f87171; }
+.reg-meter[data-level="2"] span:nth-child(-n+2) { background: #fbbf24; }
+.reg-meter[data-level="3"] span:nth-child(-n+3) { background: #a3e635; }
+.reg-meter[data-level="4"] span:nth-child(-n+4) { background: #34d399; }
+
+#regReferral {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.reg-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Main button */
+.btn-primary-full {
+  width: 100%;
+  min-height: 49px;
+  margin-top: 7px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #ff6b35, #ff9c27, #ffb20f);
+  color: #111827;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  cursor: pointer;
+  box-shadow: 0 8px 25px rgba(255,107,53,.22);
+  transition: transform .2s, box-shadow .2s, opacity .2s;
+}
+
+.btn-primary-full:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(255,107,53,.32);
+}
+
+.btn-primary-full:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+/* Divider and Google */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 22px 0 16px;
+  color: #78869b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,.10);
+}
+
+.google-coming-soon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 47px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 10px;
+  background: rgba(255,255,255,.045);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+
+.google-coming-soon:hover {
+  background: rgba(255,255,255,.08);
+  border-color: rgba(255,255,255,.28);
+}
+
+.google-coming-soon i {
+  font-size: 17px;
+  color: #fff;
+}
+
+.google-coming-soon small {
+  color: #ffb20f;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+
+/* Email confirmation note */
+.email-note {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  margin-top: 20px;
+  padding: 13px;
+  border: 1px solid rgba(255,178,15,.16);
+  border-radius: 10px;
+  background: rgba(255,178,15,.045);
+}
+
+.email-note i {
+  margin-top: 2px;
+  color: var(--reg-accent);
+  font-size: 14px;
+}
+
+.email-note p {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* Sign-in link */
+.form-switch {
+  margin: 22px 0 0;
+  color: #9ca3af;
+  text-align: center;
+  font-size: 12px;
+}
+
+.form-switch a {
+  color: var(--reg-accent);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.form-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Footer note */
+.register-terms {
+  margin-top: 22px;
+  color: #66748a;
+  font-size: 10px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+  .register-layout {
+    grid-template-columns: 1fr;
+    max-width: 540px;
+    min-height: auto;
+    margin-top: 25px;
   }
 
-  /* ===== TOP BRAND BOX ===== */
-  .top-brand-box {
-    max-width: 420px;
-    margin: 24px auto 10px;
-    display: flex;
-    justify-content: center;
-    animation: floatIn 0.8s ease-out;
-  }
-  .brand-link {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 107, 53, 0.25);
-    padding: 10px 20px 10px 10px;
-    border-radius: 50px;
-    text-decoration: none;
-    transition: all 0.3s ease;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-  }
-  .brand-link:hover {
-    background: rgba(255, 107, 53, 0.1);
-    border-color: rgba(255, 107, 53, 0.6);
-    transform: translateY(-2px);
-    box-shadow: 0 12px 40px rgba(255, 107, 53, 0.15);
-  }
-  .brand-icon-wrapper {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #000;
-    border: 2px solid rgba(255, 107, 53, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-  .brand-icon-wrapper img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-  }
-  .brand-title {
-    font-size: 16px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: 0.5px;
-  }
-  .brand-sub {
-    font-size: 11px;
-    color: var(--az-accent, #ffb20f);
-    font-weight: 600;
-    margin-top: 2px;
-  }
-
-  @keyframes floatIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* ===== WELCOME HEADER ===== */
-  .welcome-header {
-    text-align: center;
-    margin-bottom: 24px;
-    padding: 0 16px;
-  }
-  .welcome-header h1 {
-    font-size: 26px;
-    font-weight: 800;
-    background: linear-gradient(135deg, #fff, #ffb20f);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    margin-bottom: 8px;
-  }
-  .welcome-header p {
-    color: var(--az-text-secondary, #9ca3af);
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  /* ===== HINTS & ALERTS ===== */
-  .reg-hint{font-size:12.5px;line-height:1.5;margin-top:6px;min-height:18px;color:var(--az-text-secondary,#9ca3af)}
-  .reg-hint.ok{color:#34d399}
-  .reg-hint.bad{color:#f87171}
-  .reg-hint.wait{color:#fbbf24}
-  .form-field .reg-pass-wrap{position:relative}
-  .form-field .reg-pass-wrap input{padding-inline-end:46px;width:100%;box-sizing:border-box}
-  .reg-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);background:none;border:0;
-           color:var(--az-text-secondary,#9ca3af);cursor:pointer;padding:10px;font-size:15px}
-  .reg-eye:hover{color:var(--az-text,#fff)}
-  .reg-eye:focus-visible{outline:2px solid var(--az-primary,#ff6b35);border-radius:8px}
-  .reg-meter{display:flex;gap:4px;margin-top:8px}
-  .reg-meter span{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.12);transition:background .2s}
-  .reg-meter[data-level="1"] span:nth-child(-n+1){background:#f87171}
-  .reg-meter[data-level="2"] span:nth-child(-n+2){background:#fbbf24}
-  .reg-meter[data-level="3"] span:nth-child(-n+3){background:#a3e635}
-  .reg-meter[data-level="4"] span:nth-child(-n+4){background:#34d399}
-  .reg-optional{font-weight:400;opacity:.7;font-size:12px}
-  #regReferral{text-transform:uppercase;letter-spacing:1px}
-  .reg-hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
-
-  /* ===== FORM STYLING IMPROVEMENTS ===== */
-  .form-card {
-    background: rgba(20, 20, 20, 0.6);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
-    border-radius: 20px;
-    padding: 24px;
-    max-width: 420px;
-    margin: 0 auto 40px;
-  }
-  .form-card h2 {
-    display: none; /* Replaced by welcome-header */
-  }
-  .form-sub {
+  .register-visual {
     display: none;
   }
-  .form-field label {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--az-text-secondary, #9ca3af);
-    font-weight: 700;
-    margin-bottom: 6px;
-    display: block;
-  }
-  .form-field input {
-    background: rgba(0,0,0,0.4);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px;
-    padding: 12px 14px;
-    font-size: 14px;
-    color: #fff;
-    width: 100%;
-    box-sizing: border-box;
-    transition: border-color 0.2s, background 0.2s;
-  }
-  .form-field input:focus {
-    outline: none;
-    border-color: var(--az-primary, #ff6b35);
-    background: rgba(0,0,0,0.6);
-  }
-  .btn-primary-full {
-    background: linear-gradient(135deg, #ff6b35, #ffb20f);
-    border-radius: 12px;
-    padding: 14px;
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    box-shadow: 0 8px 24px rgba(255, 107, 53, 0.3);
-    transition: transform 0.2s, box-shadow 0.2s;
-    margin-top: 8px;
-  }
-  .btn-primary-full:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 32px rgba(255, 107, 53, 0.4);
-  }
-  .btn-primary-full:active {
-    transform: translateY(0);
-  }
-  .form-switch {
-    text-align: center;
-    font-size: 13px;
-    color: var(--az-text-secondary, #9ca3af);
-    margin-top: 20px;
-  }
-  .form-switch a {
-    color: var(--az-accent, #ffb20f);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .form-switch a:hover {
-    text-decoration: underline;
+
+  .register-main {
+    padding: 35px 30px;
   }
 
-  @media (prefers-reduced-motion:reduce){
-    .reg-meter span{transition:none}
-    .top-brand-box{animation:none}
-    .btn-primary-full{transition:none}
+  .mobile-brand {
+    display: flex;
   }
+}
+
+@media (max-width: 480px) {
+  .register-layout {
+    width: calc(100% - 22px);
+    margin: 12px auto 30px;
+    border-radius: 17px;
+  }
+
+  .register-main {
+    padding: 27px 19px;
+  }
+
+  .register-heading h2 {
+    font-size: 25px;
+  }
+
+  .form-field {
+    margin-bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
 </style>
 </head>
+
 <body>
 
 <div id="loadingOverlay" class="loading-overlay">
@@ -215,103 +624,216 @@
 
 <div id="app-header"></div>
 
-<!-- ===== NEW TOP BRAND BOX ===== -->
-<div class="top-brand-box">
-  <a href="index.html" class="brand-link" title="Back to Home">
-    <div class="brand-icon-wrapper">
-      <!-- The link you provided, fixed with the proper image extension -->
-      <img src="/icon-192.png" alt="Arizona AI Logo" onerror="this.src='/icon.png'">
-    </div>
-    <div class="brand-text">
-      <span class="brand-title">ARIZONA AI</span>
-      <span class="brand-sub">Earn While You Share</span>
-    </div>
-  </a>
-</div>
+<main class="register-layout">
 
-<main>
-  <!-- ===== NEW WELCOME HEADER ===== -->
-  <div class="welcome-header">
-    <h1>Create Your Free Account</h1>
-    <p>Join the community, post content, and earn money for your activity.</p>
-  </div>
+  <!-- LEFT PROMOTIONAL PANEL -->
+  <section class="register-visual">
 
-  <div class="form-card">
-    <div class="form-alert error"   id="regError"   role="alert"></div>
-    <div class="form-alert success" id="regSuccess" role="status"></div>
+    <a href="index.html" class="visual-brand">
+      <img src="/icon-192.png" alt="Arizona AI Logo"
+           onerror="this.src='/icon.png'">
+      <span>
+        <strong>ARIZONA AI</strong>
+        <small>Earn While You Share</small>
+      </span>
+    </a>
 
-    <form id="registerForm" onsubmit="return doRegister(event)">
-      <div class="form-field">
-        <label for="regUsername">Username</label>
-        <input type="text" id="regUsername" placeholder="yourname" required
-               minlength="3" maxlength="30" autocomplete="username" aria-describedby="regUserHint">
-        <div class="reg-hint" id="regUserHint" aria-live="polite"></div>
-      </div>
+    <div class="visual-content">
+      <span class="visual-tag">
+        <i class="fas fa-sparkles"></i>
+        JOIN THE COMMUNITY
+      </span>
 
-      <div class="form-field">
-        <label for="regEmail">Email</label>
-        <input type="email" id="regEmail" placeholder="you@example.com"
-               required autocomplete="email">
-      </div>
+      <h1>
+        Create More.<br>
+        Share More.<br>
+        <span>Earn More.</span>
+      </h1>
 
-      <div class="form-field">
-        <label for="regPassword">Password</label>
-        <div class="reg-pass-wrap">
-          <input type="password" id="regPassword" placeholder="At least 6 characters"
-                 required minlength="6" autocomplete="new-password" aria-describedby="regPassHint">
-          <button type="button" class="reg-eye" onclick="togglePass('regPassword', this)" aria-label="Show password">
-            <i class="fas fa-eye"></i>
-          </button>
-        </div>
-        <div class="reg-meter" id="regMeter" data-level="0"><span></span><span></span><span></span><span></span></div>
-        <div class="reg-hint" id="regPassHint" aria-live="polite"></div>
-      </div>
-
-      <div class="form-field">
-        <label for="regConfirm">Confirm Password</label>
-        <div class="reg-pass-wrap">
-          <input type="password" id="regConfirm" placeholder="Repeat password"
-                 required minlength="6" autocomplete="new-password" aria-describedby="regConfirmHint">
-          <button type="button" class="reg-eye" onclick="togglePass('regConfirm', this)" aria-label="Show password">
-            <i class="fas fa-eye"></i>
-          </button>
-        </div>
-        <div class="reg-hint" id="regConfirmHint" aria-live="polite"></div>
-      </div>
-
-      <div class="form-field">
-        <label for="regReferral">Reference number <span class="reg-optional">(optional)</span></label>
-        <input type="text" id="regReferral" placeholder="Invite code from a friend" maxlength="16"
-               autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="regRefHint">
-        <div class="reg-hint" id="regRefHint" aria-live="polite"></div>
-      </div>
-
-      <!-- Honeypot: real users never see or fill this -->
-      <div class="reg-hp" aria-hidden="true">
-        <label>Website <input type="text" id="regWebsite" tabindex="-1" autocomplete="off"></label>
-      </div>
-
-      <button type="submit" class="btn-primary-full" id="regBtn">
-        <i class="fas fa-user-plus"></i> Create Free Account
-      </button>
-    </form>
-
-    <p class="form-switch">
-      Already have an account? <a href="login.html">Sign in</a>
-    </p>
-
-    <div class="card" style="margin-top:20px; padding:14px; background:rgba(255,178,15,0.05); border:1px solid rgba(255,178,15,0.15);">
-      <p style="font-size:12px; color:var(--az-text-secondary); line-height:1.6; margin:0; text-align:center;">
-        <i class="fas fa-envelope" style="color:var(--az-accent);"></i>
-        We'll send a confirmation link to your email. Click it to activate your account.
+      <p>
+        Your ideas deserve an audience. Join Arizona AI to publish content,
+        connect with a growing community, and earn from your activity.
       </p>
+
+      <div class="visual-benefits">
+        <div class="visual-benefit">
+          <i class="fas fa-user-plus"></i>
+          <span>Create your free account in minutes</span>
+        </div>
+
+        <div class="visual-benefit">
+          <i class="fas fa-lightbulb"></i>
+          <span>Share your ideas and creative content</span>
+        </div>
+
+        <div class="visual-benefit">
+          <i class="fas fa-chart-line"></i>
+          <span>Grow your presence and earn while you share</span>
+        </div>
+      </div>
     </div>
-  </div>
+
+    <div class="visual-bottom">
+      © 2026 Arizona AI. All rights reserved.
+    </div>
+
+  </section>
+
+  <!-- RIGHT REGISTRATION PANEL -->
+  <section class="register-main">
+    <div class="register-card">
+
+      <div class="mobile-brand">
+        <a href="index.html">
+          <img src="/icon-192.png" alt="Arizona AI"
+               onerror="this.src='/icon.png'">
+          <strong>ARIZONA AI</strong>
+        </a>
+      </div>
+
+      <div class="register-heading">
+        <h2>Create Your Account</h2>
+        <p>Join Arizona AI and start sharing your creativity.</p>
+      </div>
+
+      <div class="form-alert error" id="regError" role="alert"></div>
+      <div class="form-alert success" id="regSuccess" role="status"></div>
+
+      <form id="registerForm" onsubmit="return doRegister(event)">
+
+        <div class="form-field">
+          <label for="regUsername">Username</label>
+          <div class="reg-input-wrap">
+            <i class="fas fa-user"></i>
+            <input type="text" id="regUsername"
+                   placeholder="Choose a username"
+                   required minlength="3" maxlength="30"
+                   autocomplete="username"
+                   aria-describedby="regUserHint">
+          </div>
+          <div class="reg-hint" id="regUserHint" aria-live="polite"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="regEmail">Email Address</label>
+          <div class="reg-input-wrap">
+            <i class="fas fa-envelope"></i>
+            <input type="email" id="regEmail"
+                   placeholder="you@example.com"
+                   required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="regPassword">Password</label>
+          <div class="reg-pass-wrap reg-input-wrap">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="regPassword"
+                   placeholder="At least 6 characters"
+                   required minlength="6"
+                   autocomplete="new-password"
+                   aria-describedby="regPassHint">
+            <button type="button" class="reg-eye"
+                    onclick="togglePass('regPassword', this)"
+                    aria-label="Show password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+
+          <div class="reg-meter" id="regMeter" data-level="0">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="reg-hint" id="regPassHint" aria-live="polite"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="regConfirm">Confirm Password</label>
+          <div class="reg-pass-wrap reg-input-wrap">
+            <i class="fas fa-shield-alt"></i>
+            <input type="password" id="regConfirm"
+                   placeholder="Repeat your password"
+                   required minlength="6"
+                   autocomplete="new-password"
+                   aria-describedby="regConfirmHint">
+            <button type="button" class="reg-eye"
+                    onclick="togglePass('regConfirm', this)"
+                    aria-label="Show password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <div class="reg-hint" id="regConfirmHint" aria-live="polite"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="regReferral">
+            Reference Number <span class="reg-optional">(optional)</span>
+          </label>
+          <div class="reg-input-wrap">
+            <i class="fas fa-ticket-alt"></i>
+            <input type="text" id="regReferral"
+                   placeholder="Invite code from a friend"
+                   maxlength="16"
+                   autocomplete="off"
+                   autocapitalize="characters"
+                   spellcheck="false"
+                   aria-describedby="regRefHint">
+          </div>
+          <div class="reg-hint" id="regRefHint" aria-live="polite"></div>
+        </div>
+
+        <!-- Honeypot -->
+        <div class="reg-hp" aria-hidden="true">
+          <label>
+            Website
+            <input type="text" id="regWebsite"
+                   tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary-full" id="regBtn">
+          <i class="fas fa-user-plus"></i>
+          Create Free Account
+        </button>
+
+      </form>
+
+      <div class="auth-divider">OR SIGN UP WITH</div>
+
+      <!-- GOOGLE IS NOT ACTIVE YET -->
+      <button type="button" class="google-coming-soon"
+              onclick="showGoogleComingSoon()">
+        <i class="fab fa-google"></i>
+        <span>Continue with Google</span>
+        <small>COMING SOON</small>
+      </button>
+
+      <p class="form-switch">
+        Already have an account?
+        <a href="login.html">Sign in</a>
+      </p>
+
+      <div class="email-note">
+        <i class="fas fa-envelope-open-text"></i>
+        <p>
+          We'll send a confirmation link to your email.
+          Click the link to activate your account.
+        </p>
+      </div>
+
+      <div class="register-terms">
+        By creating an account, you agree to use Arizona AI
+        responsibly and follow the platform's terms and policies.
+      </div>
+
+    </div>
+  </section>
+
 </main>
 
 <div id="app-footer"></div>
 
 <script src="auth.js"></script>
+
 <script>
   const $ = (id) => document.getElementById(id);
   const REF_KEY = 'az_ref';
@@ -319,10 +841,23 @@
 
   /* ---------- Redirect if already signed in ---------- */
   function redirectIfSignedIn() {
-    if (typeof currentUser !== 'undefined' && currentUser) window.location.href = 'index.html';
+    if (typeof currentUser !== 'undefined' && currentUser) {
+      window.location.href = 'index.html';
+    }
   }
+
   document.addEventListener('auth-ready', redirectIfSignedIn);
-  document.addEventListener('DOMContentLoaded', () => setTimeout(redirectIfSignedIn, 300));
+  document.addEventListener('DOMContentLoaded', () =>
+    setTimeout(redirectIfSignedIn, 300)
+  );
+
+  /* ---------- Google coming soon ---------- */
+  function showGoogleComingSoon() {
+    showAlert(
+      'success',
+      '<i class="fab fa-google"></i> Google sign-up is coming soon! For now, please create your account using your email and password.'
+    );
+  }
 
   /* ---------- Small helpers ---------- */
   function setHint(id, kind, text) {
@@ -330,61 +865,111 @@
     el.className = 'reg-hint' + (kind ? ' ' + kind : '');
     el.textContent = text || '';
   }
+
   function showAlert(type, content) {
     hideAlerts();
     const el = $(type === 'error' ? 'regError' : 'regSuccess');
-    if (type === 'error') el.textContent = content; else el.innerHTML = content;
+    if (type === 'error') el.textContent = content;
+    else el.innerHTML = content;
     el.style.display = 'block';
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+
   function hideAlerts() {
-    $('regError').style.display   = 'none';
+    $('regError').style.display = 'none';
     $('regSuccess').style.display = 'none';
   }
+
   function friendlyError(err) {
     const m = (err && err.message) || '';
-    if (/already (been )?registered/i.test(m)) return 'This email is already registered. Try signing in instead.';
-    if ((err && err.status === 429) || /rate limit|too many/i.test(m)) return 'Too many attempts. Please wait a few minutes and try again.';
-    if (/invalid.*email|email.*invalid/i.test(m)) return 'Please enter a valid email address.';
+
+    if (/already (been )?registered/i.test(m))
+      return 'This email is already registered. Try signing in instead.';
+
+    if ((err && err.status === 429) || /rate limit|too many/i.test(m))
+      return 'Too many attempts. Please wait a few minutes and try again.';
+
+    if (/invalid.*email|email.*invalid/i.test(m))
+      return 'Please enter a valid email address.';
+
     return m || 'Registration failed. Try again.';
   }
+
   function togglePass(id, btn) {
     const input = $(id);
     const show = input.type === 'password';
+
     input.type = show ? 'text' : 'password';
-    btn.innerHTML = '<i class="fas ' + (show ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
-    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.innerHTML = '<i class="fas ' +
+      (show ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
+
+    btn.setAttribute(
+      'aria-label',
+      show ? 'Hide password' : 'Show password'
+    );
   }
 
   /* ---------- Reference number ---------- */
-  function normalizeRef(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function normalizeRef(v) {
+    return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
 
   async function lookupReferral(code) {
     if (!code) return { state: 'empty' };
-    if (!/^[A-Z0-9]{6,12}$/.test(code)) return { state: 'badformat' };
+    if (!/^[A-Z0-9]{6,12}$/.test(code))
+      return { state: 'badformat' };
+
     try {
-      const { data, error } = await supabaseClient.rpc('check_referral_code', { p_code: code });
+      const { data, error } = await supabaseClient.rpc(
+        'check_referral_code',
+        { p_code: code }
+      );
+
       if (error) throw error;
-      return data ? { state: 'valid', inviter: String(data) } : { state: 'invalid' };
+
+      return data
+        ? { state: 'valid', inviter: String(data) }
+        : { state: 'invalid' };
+
     } catch (e) {
-      return { state: 'unknown' };   // could not check: do not block signup
+      return { state: 'unknown' };
     }
   }
+
   function showReferralState(r) {
-    if (r.state === 'empty')          setHint('regRefHint', '', 'Got an invite? Enter the reference number (optional).');
-    else if (r.state === 'badformat') setHint('regRefHint', 'bad', 'Reference numbers use 6–12 letters and numbers.');
-    else if (r.state === 'valid')     setHint('regRefHint', 'ok', '✓ Valid — invited by @' + r.inviter);
-    else if (r.state === 'invalid')   setHint('regRefHint', 'bad', '✗ This reference number was not found.');
-    else                              setHint('regRefHint', 'wait', 'Couldn’t verify it right now — we’ll still try to apply it.');
+    if (r.state === 'empty')
+      setHint('regRefHint', '', 'Got an invite? Enter the reference number (optional).');
+
+    else if (r.state === 'badformat')
+      setHint('regRefHint', 'bad', 'Reference numbers use 6–12 letters and numbers.');
+
+    else if (r.state === 'valid')
+      setHint('regRefHint', 'ok', '✓ Valid — invited by @' + r.inviter);
+
+    else if (r.state === 'invalid')
+      setHint('regRefHint', 'bad', '✗ This reference number was not found.');
+
+    else
+      setHint('regRefHint', 'wait', 'Couldn’t verify it right now — we’ll still try to apply it.');
   }
+
   function onReferralInput() {
     clearTimeout(refTimer);
+
     const code = normalizeRef($('regReferral').value);
     const seq = ++refSeq;
-    if (!code) return showReferralState({ state: 'empty' });
-    if (code.length < 6) return setHint('regRefHint', '', 'Keep typing… reference numbers have 6–12 characters.');
-    if (code.length > 12) return showReferralState({ state: 'badformat' });
+
+    if (!code)
+      return showReferralState({ state: 'empty' });
+
+    if (code.length < 6)
+      return setHint('regRefHint', '', 'Keep typing… reference numbers have 6–12 characters.');
+
+    if (code.length > 12)
+      return showReferralState({ state: 'badformat' });
+
     setHint('regRefHint', 'wait', 'Checking…');
+
     refTimer = setTimeout(async () => {
       const r = await lookupReferral(code);
       if (seq === refSeq) showReferralState(r);
@@ -394,77 +979,138 @@
   /* ---------- Username ---------- */
   async function lookupUsername(name) {
     try {
-      const { data, error } = await supabaseClient.rpc('username_available', { p_username: name });
-      if (!error && typeof data === 'boolean') return data ? 'free' : 'taken';
+      const { data, error } = await supabaseClient.rpc(
+        'username_available',
+        { p_username: name }
+      );
+
+      if (!error && typeof data === 'boolean')
+        return data ? 'free' : 'taken';
+
     } catch (_) {}
+
     try {
-      const { data } = await supabaseClient.from('profiles').select('id').eq('username', name).maybeSingle();
+      const { data } = await supabaseClient
+        .from('profiles')
+        .select('id')
+        .eq('username', name)
+        .maybeSingle();
+
       return data ? 'taken' : 'free';
-    } catch (_) { return 'unknown'; }
+
+    } catch (_) {
+      return 'unknown';
+    }
   }
+
   function onUsernameInput() {
     clearTimeout(userTimer);
+
     const name = $('regUsername').value.trim();
     const seq = ++userSeq;
-    if (!name) return setHint('regUserHint', '', '');
-    if (name.length < 3) return setHint('regUserHint', '', 'At least 3 characters.');
-    if (!/^[a-zA-Z0-9_]+$/.test(name)) return setHint('regUserHint', 'bad', 'Letters, numbers and _ only.');
+
+    if (!name)
+      return setHint('regUserHint', '', '');
+
+    if (name.length < 3)
+      return setHint('regUserHint', '', 'At least 3 characters.');
+
+    if (!/^[a-zA-Z0-9_]+$/.test(name))
+      return setHint('regUserHint', 'bad', 'Letters, numbers and _ only.');
+
     setHint('regUserHint', 'wait', 'Checking availability…');
+
     userTimer = setTimeout(async () => {
       const s = await lookupUsername(name);
+
       if (seq !== userSeq) return;
-      if (s === 'free')       setHint('regUserHint', 'ok', '✓ @' + name + ' is available');
-      else if (s === 'taken') setHint('regUserHint', 'bad', '✗ That username is already taken.');
-      else                    setHint('regUserHint', '', '');
+
+      if (s === 'free')
+        setHint('regUserHint', 'ok', '✓ @' + name + ' is available');
+
+      else if (s === 'taken')
+        setHint('regUserHint', 'bad', '✗ That username is already taken.');
+
+      else
+        setHint('regUserHint', '', '');
+
     }, 450);
   }
 
   /* ---------- Password ---------- */
   function onPasswordInput() {
     const p = $('regPassword').value;
+
     if (!p) {
       $('regMeter').dataset.level = '0';
       setHint('regPassHint', '', '');
+
     } else {
       let s = 0;
+
       if (p.length >= 6) s++;
       if (p.length >= 10) s++;
       if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++;
       if (/\d/.test(p)) s++;
       if (/[^A-Za-z0-9]/.test(p)) s++;
+
       const lvl = s <= 1 ? 1 : s === 2 ? 2 : s === 3 ? 3 : 4;
+
       $('regMeter').dataset.level = String(lvl);
-      setHint('regPassHint', lvl <= 1 ? 'bad' : lvl === 2 ? 'wait' : 'ok',
-        ['', 'Weak', 'Okay', 'Good', 'Strong'][lvl] + (lvl <= 2 ? ' — add length, numbers or symbols.' : ''));
+
+      setHint(
+        'regPassHint',
+        lvl <= 1 ? 'bad' : lvl === 2 ? 'wait' : 'ok',
+        ['', 'Weak', 'Okay', 'Good', 'Strong'][lvl] +
+        (lvl <= 2 ? ' — add length, numbers or symbols.' : '')
+      );
     }
+
     onConfirmInput();
   }
+
   function onConfirmInput() {
-    const p = $('regPassword').value, c = $('regConfirm').value;
-    if (!c) return setHint('regConfirmHint', '', '');
-    if (p === c) setHint('regConfirmHint', 'ok', '✓ Passwords match');
-    else         setHint('regConfirmHint', 'bad', '✗ Passwords do not match');
+    const p = $('regPassword').value;
+    const c = $('regConfirm').value;
+
+    if (!c)
+      return setHint('regConfirmHint', '', '');
+
+    if (p === c)
+      setHint('regConfirmHint', 'ok', '✓ Passwords match');
+
+    else
+      setHint('regConfirmHint', 'bad', '✗ Passwords do not match');
   }
 
   function resetHints() {
     $('regMeter').dataset.level = '0';
-    ['regUserHint', 'regPassHint', 'regConfirmHint'].forEach((id) => setHint(id, '', ''));
+
+    ['regUserHint', 'regPassHint', 'regConfirmHint'].forEach(
+      (id) => setHint(id, '', '')
+    );
+
     showReferralState({ state: 'empty' });
   }
 
-  /* ---------- Wire up + prefill from invite link (?ref=CODE) ---------- */
+  /* ---------- Wire up + prefill invite link ---------- */
   $('regUsername').addEventListener('input', onUsernameInput);
   $('regPassword').addEventListener('input', onPasswordInput);
   $('regConfirm').addEventListener('input', onConfirmInput);
   $('regReferral').addEventListener('input', onReferralInput);
 
   (function initReferral() {
-    let code = normalizeRef(new URLSearchParams(location.search).get('ref'));
+    let code = normalizeRef(
+      new URLSearchParams(location.search).get('ref')
+    );
+
     try {
       if (code) sessionStorage.setItem(REF_KEY, code);
       else code = sessionStorage.getItem(REF_KEY) || '';
     } catch (_) {}
+
     if (code) $('regReferral').value = code;
+
     onReferralInput();
   })();
 
@@ -473,21 +1119,29 @@
     e.preventDefault();
     hideAlerts();
 
-    if ($('regWebsite').value) return false;   // honeypot filled: bot
+    if ($('regWebsite').value) return false;
 
     const username = $('regUsername').value.trim();
-    const email    = $('regEmail').value.trim();
+    const email = $('regEmail').value.trim();
     const password = $('regPassword').value;
     const confirmPw = $('regConfirm').value;
-    const refCode  = normalizeRef($('regReferral').value);
+    const refCode = normalizeRef($('regReferral').value);
 
     // Client-side validation
-    if (username.length < 3)         return showAlert('error', 'Username must be at least 3 characters.');
-    if (username.length > 30)        return showAlert('error', 'Username must be under 30 characters.');
+    if (username.length < 3)
+      return showAlert('error', 'Username must be at least 3 characters.');
+
+    if (username.length > 30)
+      return showAlert('error', 'Username must be under 30 characters.');
+
     if (!/^[a-zA-Z0-9_]+$/.test(username))
-                                     return showAlert('error', 'Username can only contain letters, numbers and _');
-    if (password.length < 6)         return showAlert('error', 'Password must be at least 6 characters.');
-    if (password !== confirmPw)      return showAlert('error', 'Passwords do not match.');
+      return showAlert('error', 'Username can only contain letters, numbers and _');
+
+    if (password.length < 6)
+      return showAlert('error', 'Password must be at least 6 characters.');
+
+    if (password !== confirmPw)
+      return showAlert('error', 'Passwords do not match.');
 
     const btn = $('regBtn');
     btn.disabled = true;
@@ -496,12 +1150,17 @@
     try {
       // Reference number must be valid if one was entered
       let inviter = '';
+
       if (refCode) {
         const r = await lookupReferral(refCode);
         showReferralState(r);
+
         if (r.state === 'badformat' || r.state === 'invalid') {
-          throw new Error('That reference number is not valid. Fix it or clear the field to continue without one.');
+          throw new Error(
+            'That reference number is not valid. Fix it or clear the field to continue without one.'
+          );
         }
+
         if (r.state === 'valid') inviter = r.inviter;
       }
 
@@ -510,8 +1169,12 @@
         throw new Error('That username is already taken.');
       }
 
-      // Sign up (the reference number travels with the signup; the database records it)
-      const meta = { username: username, name: username };
+      // Sign up using the existing Supabase registration flow
+      const meta = {
+        username: username,
+        name: username
+      };
+
       if (refCode) meta.referral_code = refCode;
 
       const { data, error } = await supabaseClient.auth.signUp({
@@ -519,40 +1182,63 @@
         password,
         options: {
           data: meta,
-          emailRedirectTo: window.location.origin + '/login.html' // FIXED FOR CUSTOM DOMAIN
+          emailRedirectTo: window.location.origin + '/login.html'
         }
       });
 
       if (error) throw error;
 
       // Supabase hides "already registered" by returning a user with no identities
-      if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        throw new Error('This email is already registered. Try signing in instead.');
+      if (
+        data &&
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        throw new Error(
+          'This email is already registered. Try signing in instead.'
+        );
       }
 
-      try { sessionStorage.removeItem(REF_KEY); } catch (_) {}
+      try {
+        sessionStorage.removeItem(REF_KEY);
+      } catch (_) {}
 
-      if (data && data.session) {   // email confirmation is switched off
+      if (data && data.session) {
         showAlert('success', '🎉 Account created! Taking you in…');
+
         btn.innerHTML = '<i class="fas fa-check"></i> Done';
-        setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 1200);
+
         return false;
       }
 
-      showAlert('success',
-        '🎉 Account created! We sent a confirmation link to <strong>' + escapeHtml(email) +
+      showAlert(
+        'success',
+        '🎉 Account created! We sent a confirmation link to <strong>' +
+        escapeHtml(email) +
         '</strong>. Click it, then <a href="login.html" style="color:#7ee8d0;font-weight:700;">sign in</a>.' +
-        (inviter ? '<br>🤝 You joined with <strong>@' + escapeHtml(inviter) + '</strong>’s reference number.' : '')
+        (inviter
+          ? '<br>🤝 You joined with <strong>@' +
+            escapeHtml(inviter) +
+            '</strong>’s reference number.'
+          : '')
       );
 
       $('registerForm').reset();
       resetHints();
+
       btn.innerHTML = '<i class="fas fa-check"></i> Check your email';
 
     } catch (err) {
       showAlert('error', friendlyError(err));
+
       btn.disabled = false;
       btn.innerHTML = '<i class="fas fa-user-plus"></i> Create Free Account';
+
       return false;
     }
 
@@ -560,8 +1246,18 @@
   }
 
   function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return String(s || '').replace(
+      /[&<>"']/g,
+      c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c])
+    );
   }
 </script>
+
 </body>
 </html>
