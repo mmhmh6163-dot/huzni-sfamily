@@ -3385,7 +3385,7 @@
                 } else if (msg.media_url) {
                     const url = escapeHtml(msg.media_url);
                     if (msg.media_type === 'image') {
-                        mediaHtml = `<div class="media"><img src="${url}" alt="" loading="lazy" onclick="viewImage('${url}')" onerror="this.style.display='none'"></div>`;
+                        mediaHtml = `<div class="media image-result"><img src="${url}" alt="AI-generated image" loading="lazy" onclick="viewImage('${url}')" onerror="this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<div class=\\'image-load-error\\'>Image preview could not load. Use Open Image or regenerate.</div>')"></div>`;
                         mediaActions = `<div class="media-actions"><a href="${url}" download="arizona-ai-image.png" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download Image</a><button onclick="viewImage('${url}')"><i class="fas fa-expand"></i> Full Preview</button></div>`;
                     } else if (msg.media_type === 'video') {
                         mediaHtml = `<div class="media"><video src="${url}" controls playsinline preload="metadata"></video></div>`;
@@ -3409,10 +3409,10 @@
                 const msg = messages[index];
                 if (!msg)
                     return;
-                const snippet = (msg.content || '').replace(/```[\s\S]*?```/g, '').replace(/[#*_`]/g, '').trim().slice(0, 260)
+                const snippet = (msg.content || '').replace(/```[\s\S]*?```/g, '').replace(/[#*_`]/g, '').trim().slice(0, 700)
                   , prevModel = currentModel;
                 currentModel = targetModel;
-                const verb = targetModel === 'image' ? 'Draw a vivid scene illustrating: ' : targetModel === 'video' ? 'Create a 10 second cinematic video showing: ' : 'Narrate and create audio for: ';
+                const verb = targetModel === 'image' ? 'Generate an actual image now (not links, not a text list, and not Pinterest references). Create a polished, realistic visual illustration of: ' : targetModel === 'video' ? 'Create a 10 second cinematic video showing: ' : 'Narrate and create audio for: ';
                 document.getElementById('chatInput').value = verb + snippet;
                 sendMessage().finally( () => {
                     currentModel = prevModel;
@@ -3749,7 +3749,15 @@
                 const q = ['are you ready', 'can you create', 'can you draw', 'can you make an image', 'how do i create an image', 'هل يمكنك إنشاء صورة', 'هل تستطيع رسم', 'ئایا دەتوانیت وێنە', 'دەتوانیت وێنە', 'можешь создать изображение'];
                 if (t.length < 100 && q.some(p => t.includes(p)))
                     return false;
-                if (/\b(draw me|draw a|draw it|paint a|paint it|sketch a|visualize|show me an image|show me a picture)\b|ارسم لي/i.test(t))
+                // Explicit image requests plus natural-language visual-example requests.
+                // Users should not need to say the exact phrase “generate an image”.
+                if (/\b(draw me|draw a|draw it|paint a|paint it|sketch a|visualize|show me an image|show me a picture|show me (?:some )?(?:visual )?examples?|display (?:some )?(?:visual )?examples?|give me (?:some )?visual examples?|visual examples? of|show (?:me )?(?:what .* looks like|how .* looks)|let me see (?:some )?(?:examples|pictures|photos))\b|ارسم لي/i.test(t))
+                    return true;
+                // A request to see a collection/style/concept is visual intent even
+                // when “image”, “photo”, or “picture” is not explicitly mentioned.
+                if (/\b(show|display|present|give me|find)\b/i.test(t) &&
+                    /\b(examples?|ideas?|styles?|designs?|inspirations?|looks?|decor|interiors?|outfits?|hairstyles?|landscapes?|architecture|color palettes?)\b/i.test(t) &&
+                    /\b(visual|pictures?|photos?|images?|see|look|gallery|inspiration|examples?)\b/i.test(t))
                     return true;
                 const noun = /\b(image|images|picture|pictures|photo|photos|photograph|artwork|illustration|drawing|wallpaper|logo|bild|bilder|foto|fotos|imagen|imágenes|dibujo|dessin|resim|görsel|fotoğraf|afbeelding|zdjęcie|картинка|изображение|图片|照片|画像|写真|그림|사진)\b|صورة|صور|رسم|تصویر|عکس|وێنە|وێنەیەک|وێنەکان/i;
                 const verb = /\b(create|make|generate|draw|paint|design|render|produce|edit|show|display|dibuja|dibujar|crear|crea|genera|erstelle|erstellen|zeichnen|créer|dessiner|générer|oluştur|çiz|tasarla|buat|tạo|vẽ|作成|生成|描いて|만들어|그려|создай|нарисуй|сгенерируй)\b|أنشئ|انشئ|اصنع|ارسم|صمم|ولّد|بکێشە|دروست بکە|وێنە دروست بکە|بساز|ایجاد کن|طراحی کن/i;
