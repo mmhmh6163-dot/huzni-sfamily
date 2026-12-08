@@ -619,6 +619,13 @@
                 text-decoration: none
             }
 
+            .image-search-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-top:12px; }
+            .image-search-card { min-width:0; overflow:hidden; border:1px solid rgba(110,150,190,.25); border-radius:12px; background:#07111e; }
+            .image-search-card > img { display:block; width:100%; height:150px; object-fit:cover; cursor:zoom-in; background:#101b2b; }
+            .image-search-caption { display:flex; flex-direction:column; gap:4px; padding:8px; font-size:12px; }
+            .image-search-caption strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+            .image-search-caption small { opacity:.65; }
+            .image-search-caption a { color:#73baff; text-decoration:underline; }
             .link-card {
                 margin-top: 8px;
                 background: rgba(5,12,24,.8);
@@ -3375,14 +3382,24 @@
                 }
                 let mediaHtml = ''
                   , mediaActions = '';
+                const searchImages = Array.isArray(msg.image_results) ? msg.image_results : null;
+                if (searchImages && searchImages.length) {
+                    mediaHtml = `<div class="media-grid image-search-grid">${searchImages.map((item) => {
+                        const imageUrl = escapeHtml(item.image_url || item.thumbnail_url || '');
+                        const sourceUrl = escapeHtml(item.source_url || item.image_url || '#');
+                        const title = escapeHtml(item.title || 'Image result');
+                        const domain = escapeHtml(item.source_domain || 'Original source');
+                        return `<div class="image-search-card"><img src="${imageUrl}" alt="${title}" loading="lazy" referrerpolicy="no-referrer" onclick="viewImage('${imageUrl}')" onerror="this.onerror=null;this.src='${escapeHtml(item.thumbnail_url || '')}'"><div class="image-search-caption"><strong>${title}</strong><small>${domain}</small><a href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Open original source</a></div></div>`;
+                    }).join('')}</div>`;
+                }
                 const allImgs = Array.isArray(msg.media_urls) && msg.media_urls.length > 1 ? msg.media_urls : null;
-                if (allImgs) {
+                if (!searchImages?.length && allImgs) {
                     mediaHtml = `<div class="media-grid">${allImgs.map(u => {
                         const eu = escapeHtml(u);
                         return `<img src="${eu}" alt="" loading="lazy" onclick="viewImage('${eu}')">`;
                     }
                     ).join('')}</div>`;
-                } else if (msg.media_url) {
+                } else if (!searchImages?.length && msg.media_url) {
                     const url = escapeHtml(msg.media_url);
                     if (msg.media_type === 'image') {
                         mediaHtml = `<div class="media image-result"><img src="${url}" alt="AI-generated image" loading="lazy" onclick="viewImage('${url}')" onerror="this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<div class=\\'image-load-error\\'>Image preview could not load. Use Open Image or regenerate.</div>')"></div>`;
@@ -3400,7 +3417,7 @@
                 const hAct = currentChatId && reactions[`${currentChatId}_${index}_heart`]
                   , lAct = currentChatId && reactions[`${currentChatId}_${index}_like`]
                   , dAct = currentChatId && reactions[`${currentChatId}_${index}_dislike`];
-                const followups = (!isUser && !msg.media_url && index === messages.length - 1) ? `<div class="followup-chips"><button onclick="triggerFromMessage(${index},'image')"><i class="fas fa-image" style="color:#FFB20F;"></i> Visualize this</button><button onclick="triggerFromMessage(${index},'video')"><i class="fas fa-video" style="color:#a855f7;"></i> Make 10s Video</button><button onclick="triggerFromMessage(${index},'audio')"><i class="fas fa-music" style="color:#00b894;"></i> Create 60s Audio</button></div>` : '';
+                const followups = (!isUser && !msg.media_url && !msg.image_results?.length && index === messages.length - 1) ? `<div class="followup-chips"><button onclick="triggerFromMessage(${index},'image')"><i class="fas fa-image" style="color:#FFB20F;"></i> Visualize this</button><button onclick="triggerFromMessage(${index},'video')"><i class="fas fa-video" style="color:#a855f7;"></i> Make 10s Video</button><button onclick="triggerFromMessage(${index},'audio')"><i class="fas fa-music" style="color:#00b894;"></i> Create 60s Audio</button></div>` : '';
                 const actions = !isUser ? `${followups}<div class="powered-by"><i class="fas fa-bolt"></i> Powered by Huzni's Family</div><div class="reply-actions" data-index="${index}"><button class="heart-btn ${hAct ? 'active' : ''}" onclick="reactToMessage(${index},'heart',this)" title="Love it"><i class="${hAct ? 'fas' : 'far'} fa-heart"></i></button><button class="like-btn ${lAct ? 'active' : ''}" onclick="reactToMessage(${index},'like',this)" title="Helpful"><i class="${lAct ? 'fas' : 'far'} fa-thumbs-up"></i></button><button class="dislike-btn ${dAct ? 'active' : ''}" onclick="reactToMessage(${index},'dislike',this)" title="Not helpful"><i class="${dAct ? 'fas' : 'far'} fa-thumbs-down"></i></button>${index === messages.length - 1 ? `<button onclick="regenerateMessage(${index})" title="Regenerate"><i class="fas fa-redo"></i></button>` : ''}<button onclick="shareMessage(${index})" title="Share"><i class="far fa-paper-plane"></i></button><button onclick="copyMessage(${index})" title="Copy"><i class="far fa-copy"></i></button><button class="speak-btn" onclick="speakMessage(${index},this)" title="Natural Voice Reading"><i class="fas fa-volume-up"></i></button></div>` : `<div class="reply-actions"><button onclick="editMessage(${index})" title="Edit"><i class="fas fa-pen"></i></button><button onclick="copyMessage(${index})" title="Copy"><i class="far fa-copy"></i></button></div>`;
                 div.innerHTML = `<div class="av">${avHtml}</div><div class="body"><div class="bubble" id="bubble-${index}">${bubble || '<em style="opacity:.5;">…</em>'}</div>${mediaActions}${actions}</div>`;
                 return div;
@@ -3931,6 +3948,7 @@
                         fullText = data.reply || '';
                         mediaUrl = data.media_url || data.image_url || data.video_url || data.audio_url || null;
                         mediaType = data.media_type || null;
+                        var imageResults = Array.isArray(data.image_results) ? data.image_results : null;
                         typingEl.remove();
                     }
                     if (!fullText && !mediaUrl)
@@ -3939,7 +3957,8 @@
                         role: 'assistant',
                         content: fullText,
                         media_url: mediaUrl,
-                        media_type: mediaType
+                        media_type: mediaType,
+                        image_results: (typeof imageResults !== 'undefined' ? imageResults : null)
                     });
                     try {
                         await supabaseClient.from('ai_messages').insert({
