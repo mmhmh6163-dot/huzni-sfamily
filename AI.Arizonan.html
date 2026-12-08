@@ -646,6 +646,12 @@
                 min-width: 0
             }
 
+            .link-card-thumb-wrap { display:block; position:relative; width:100%; aspect-ratio:16/8; overflow:hidden; border-radius:9px; background:linear-gradient(135deg,#14243a,#08111e); border:1px solid rgba(94,184,255,.18); }
+            .link-card-thumb { width:100%; height:100%; display:block; object-fit:cover; }
+            .link-card-thumb-fallback { display:none; width:100%; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:7px; color:#8dbde8; font-size:12px; }
+            .link-card-thumb-fallback i { font-size:28px; }
+            .link-card-meta { display:flex; align-items:center; gap:7px; min-width:0; }
+
             .link-card-head img.fav {
                 width: 18px;
                 height: 18px;
@@ -2393,7 +2399,8 @@
                     <i class="fas fa-external-link-alt"></i> Open
                 </a>
             </div>
-            <iframe id="linkModalFrame" sandbox="allow-scripts allow-popups"></iframe>
+            <div id="linkModalHint" style="padding:8px 12px;background:#101b2b;color:#b8cbe0;font-size:12px;text-align:center">If this preview is blank, the website may block embedding. Use Open to visit it in a new tab.</div>
+            <iframe id="linkModalFrame" sandbox="allow-scripts allow-popups allow-forms allow-same-origin"></iframe>
         </div>
         <!-- LISTENING OVERLAY -->
         <div class="listening-overlay" id="listeningOverlay">
@@ -3232,16 +3239,26 @@
                 return `<div class="map-card"><iframe src="https://maps.google.com/maps?q=${q}&t=&z=13&ie=UTF8&iwloc=&output=embed" loading="lazy"></iframe><div class="map-card-foot"><span><i class="fas fa-location-dot" style="color:#ff4757;"></i> ${safePlace}</span><a href="https://maps.google.com/?q=${q}" target="_blank" rel="noopener">Open Map ↗</a></div></div>`;
             }
             function buildLinkCard(url, label) {
-                const safeUrl = escapeHtml(url)
-                  , safeLabel = escapeHtml(label || url);
-                let domain = '';
-                try {
-                    domain = new URL(url).hostname.replace(/^www\./, '');
-                } catch {
-                    domain = url;
-                }
-                const fav = `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`;
-                return `<div class="link-card"><div class="link-card-head"><img class="fav" src="${fav}" alt="" onerror="this.style.display='none'"><div class="link-card-title">${safeLabel}</div></div><div class="link-card-url">${escapeHtml(domain)}</div><div class="link-card-btns"><button class="preview-btn" onclick="openLinkPreview('${safeUrl}','${safeLabel.replace(/'/g, "\\'")}')"><i class="fas fa-eye"></i> Preview</button><a class="open-btn" href="${safeUrl}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Open</a></div></div>`;
+                let parsed;
+                try { parsed = new URL(url); } catch (_) { return ''; }
+                if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+                const safeUrl = escapeHtml(parsed.href);
+                const safeLabel = escapeHtml(label || parsed.hostname);
+                const domain = parsed.hostname.replace(/^www\./, '');
+                const fav = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+                // Screenshot thumbnail creates a visual website card; the original URL remains the click target.
+                const thumb = `https://image.thum.io/get/width/900/crop/520/noanimate/${parsed.href}`;
+                const encodedUrl = encodeURIComponent(parsed.href);
+                const encodedTitle = encodeURIComponent(label || domain);
+                return `<div class="link-card">
+                    <a class="link-card-thumb-wrap" href="${safeUrl}" target="_blank" rel="noopener noreferrer" aria-label="Open ${safeLabel}">
+                        <img class="link-card-thumb" src="${thumb}" alt="Website preview for ${safeLabel}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                        <span class="link-card-thumb-fallback"><i class="fas fa-globe"></i><span>Preview unavailable — open website</span></span>
+                    </a>
+                    <div class="link-card-meta"><img class="fav" src="${fav}" alt="" onerror="this.style.display='none'"><div class="link-card-title">${safeLabel}</div></div>
+                    <div class="link-card-url">${escapeHtml(domain)}</div>
+                    <div class="link-card-btns"><button class="preview-btn" onclick="openLinkPreview(decodeURIComponent('${encodedUrl}'),decodeURIComponent('${encodedTitle}'))"><i class="fas fa-expand"></i> Full Preview</button><a class="open-btn" href="${safeUrl}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> Open Website</a></div>
+                </div>`;
             }
             function renderMarkdown(text) {
                 if (!text)
@@ -4297,14 +4314,18 @@
                 document.getElementById('imageViewer').classList.remove('active');
             }
             function openLinkPreview(url, title) {
-                document.getElementById('linkModalTitle').textContent = title || url;
+                let parsed;
+                try { parsed = new URL(url); } catch (_) { toast('Invalid website URL'); return; }
+                if (!['http:', 'https:'].includes(parsed.protocol)) { toast('Only web links can be previewed'); return; }
+                document.getElementById('linkModalTitle').textContent = title || parsed.hostname;
                 const ext = document.getElementById('linkModalExt');
-                ext.href = url;
+                ext.href = parsed.href;
                 ext.style.display = 'inline-flex';
                 const frame = document.getElementById('linkModalFrame');
                 frame.removeAttribute('srcdoc');
-                frame.src = url;
+                frame.src = 'about:blank';
                 document.getElementById('linkModal').classList.add('active');
+                requestAnimationFrame(() => { frame.src = parsed.href; });
             }
             function closeLinkPreview() {
                 document.getElementById('linkModal').classList.remove('active');
