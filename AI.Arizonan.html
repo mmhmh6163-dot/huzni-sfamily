@@ -3759,6 +3759,14 @@
                 }
                 return t;
             }
+            function wantsImageSearch(text) {
+                const t = String(text || '').trim().toLowerCase();
+                if (!t) return false;
+                const hasImageWord = /\b(images?|photos?|photographs?|pictures?|thumbnails?|visuals?|image links?)\b/.test(t);
+                const hasSearchAction = /\b(search|find|look up|browse|fetch|show|display|get|provide|give me|images? from links|links? to images?)\b/.test(t);
+                const hasLocationOrSubject = /\b(of|for|about|in|at|from|near|named|called)\b/.test(t) || t.split(/\s+/).length >= 3;
+                return hasImageWord && hasSearchAction && hasLocationOrSubject;
+            }
             function wantsImage(text) {
                 const t = String(text || '').trim().toLowerCase();
                 if (!t)
@@ -4004,7 +4012,8 @@
                     return;
                 if (editingMessageIndex >= 0)
                     return handleEditResend(text);
-                const imageIntent = wantsImage(text) || currentModel === 'image'
+                const imageSearchIntent = wantsImageSearch(text);
+                const imageIntent = (!imageSearchIntent && wantsImage(text)) || (!imageSearchIntent && currentModel === 'image')
                   , videoIntent = wantsVideo(text) || currentModel === 'video'
                   , audioIntent = wantsAudio(text) || currentModel === 'audio';
                 if (imageIntent && !isVipUser && imagesUsedToday >= DAILY_IMAGE_LIMIT) {
