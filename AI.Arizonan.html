@@ -118,24 +118,6 @@
                 color: transparent
             }
 
-            .topbar .think-toggle {
-                display:flex;
-                align-items:center;
-                gap:5px;
-                flex-shrink:0;
-                border:1px solid rgba(192,132,252,.28);
-                background:rgba(192,132,252,.08);
-                color:#d8b4fe;
-                border-radius:16px;
-                padding:6px 9px;
-                font-family:inherit;font-size:11px;font-weight:700;
-                cursor:pointer;
-            }
-            .topbar .think-toggle.active {
-                background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(192,132,252,.22));
-                border-color:rgba(192,132,252,.65);
-                box-shadow:0 0 0 2px rgba(192,132,252,.08);
-            }
             .topbar .model-btn {
                 background: rgba(94,184,255,.12);
                 border: 1px solid rgba(94,184,255,.35);
@@ -155,12 +137,6 @@
             .topbar .model-btn:active {
                 transform: scale(.96)
             }
-            .attach-progress {height:4px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden;margin-top:6px;min-width:80px}
-            .attach-progress span {display:block;height:100%;background:linear-gradient(90deg,#5eb8ff,#8b5cf6);transition:width .12s linear}
-            .attach-file-name {max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:rgba(255,255,255,.65);margin-top:3px}
-            .send-btn.uploading {opacity:.75;cursor:wait}
-            @media(max-width:420px){.topbar .think-toggle span{display:none}.topbar .think-toggle{padding:8px 9px}}
-
 
             .topbar .user-av {
                 width: 36px;
@@ -2086,9 +2062,6 @@
                     <img src="arizonan%20png%20icon.jpeg" alt="">
                     <span id="chatTitle">AI.Arizonan</span>
                 </div>
-                <button class="think-toggle" id="thinkToggle" onclick="toggleThinkMode()" title="Toggle deeper reasoning" aria-pressed="false">
-                    <i class="fas fa-brain"></i><span>Think</span>
-                </button>
                 <button class="model-btn" id="modelBtn" onclick="openModelPicker()">
                     <i class="fas fa-sparkles"></i>
                     <span id="modelLabel">Fast</span>
@@ -2185,7 +2158,7 @@
             </div>
             <div class="input-wrap">
                 <div class="input-inner">
-                    <button class="icon-inline" id="attachBtn" onclick="pickFile()" title="Attach photo / screenshot">
+                    <button class="icon-inline" onclick="pickFile()" title="Attach images, audio, video or documents">
                         <i class="fas fa-plus"></i>
                     </button>
                     <textarea id="chatInput" rows="1" placeholder="Ask AI.Arizonan anything…" oninput="onInputChange(this)" onkeydown="handleKey(event)" onpaste="onPasteImage(event)"></textarea>
@@ -2197,7 +2170,7 @@
                     </button>
                 </div>
             </div>
-            <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+            <input type="file" id="fileInput" accept="image/*,audio/*,video/mp4,video/webm,video/quicktime,.pdf,.txt,.doc,.docx,.csv" multiple style="display:none;">
         </div>
         <!-- VIP PLAN MODAL -->
         <div class="plan-modal" id="planModal" onclick="closePlanModal(event)">
@@ -2602,9 +2575,6 @@
               , messages = []
               , allChats = [];
             let isSending = false
-              , isUploading = false
-              , uploadProgress = 0
-              , uploadStatus = ''
               , pendingFiles = []
               , pendingFileUrls = []
               , currentAbort = null;
@@ -2646,8 +2616,6 @@
             };
             let recognition = null
               , isListening = false
-              , voiceStartPending = false
-              , voicePermissionStream = null
               , voiceTranscript = ''
               , autoVoice = localStorage.getItem('az_auto_voice') === 'on';
             let replyLanguage = localStorage.getItem('az_reply_lang') || 'auto';
@@ -2903,11 +2871,6 @@
             /* TOOL SWITCHER, PICKERS, DRAWER */
             function switchTool(model, fromModal) {
                 currentModel = model;
-                const thinkButton = document.getElementById('thinkToggle');
-                if (thinkButton) {
-                    thinkButton.classList.toggle('active', model === 'smart');
-                    thinkButton.setAttribute('aria-pressed', model === 'smart' ? 'true' : 'false');
-                }
                 document.getElementById('modelLabel').textContent = MODEL_LABELS[model] || 'Fast';
                 document.getElementById('chatInput').placeholder = PLACEHOLDERS[model] || PLACEHOLDERS.fast;
                 document.querySelectorAll('.tool-pill').forEach(p => p.classList.toggle('active', p.dataset.tool === model));
@@ -2917,22 +2880,6 @@
                 toast(`Tool: ${MODEL_LABELS[model]}`);
                 document.getElementById('chatInput').focus();
             }
-            let modelBeforeThink = 'fast';
-            function toggleThinkMode() {
-                const btn = document.getElementById('thinkToggle');
-                if (currentModel === 'smart') {
-                    const restore = modelBeforeThink && modelBeforeThink !== 'smart' ? modelBeforeThink : 'fast';
-                    switchTool(restore);
-                    if (btn) btn.classList.remove('active');
-                    if (btn) btn.setAttribute('aria-pressed', 'false');
-                } else {
-                    modelBeforeThink = currentModel;
-                    switchTool('smart');
-                    if (btn) btn.classList.add('active');
-                    if (btn) btn.setAttribute('aria-pressed', 'true');
-                }
-            }
-
             function setReplyLanguage(value) {
                 const allowed = ['auto', 'en', 'ku', 'kmr', 'ar', 'fa', 'tr', 'de', 'fr', 'es'];
                 replyLanguage = allowed.includes(value) ? value : 'auto';
@@ -3448,7 +3395,8 @@
                         mediaActions = `<div class="media-actions"><a href="${url}" download="arizona-ai-music.wav" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download Audio</a></div>`;
                     }
                 }
-                const bubble = isUser ? (msg.content ? escapeHtml(msg.content).replace(/\n/g, '<br>') : '') + mediaHtml : renderMarkdown(msg.content || '') + mediaHtml;
+                const attachmentHtml = isUser && Array.isArray(msg.uploaded_files) ? `<div class=\"attachment-list\">${msg.uploaded_files.map(f=>`<div class=\"attachment-chip\"><i class=\"fas ${String(f.mime_type||'').startsWith('audio/')?'fa-music':String(f.mime_type||'').startsWith('video/')?'fa-video':String(f.mime_type||'').startsWith('image/')?'fa-image':'fa-file'}\"></i> ${escapeHtml(f.name||'Attachment')}</div>`).join('')}</div>` : '';
+                const bubble = isUser ? (msg.content ? escapeHtml(msg.content).replace(/\n/g, '<br>') : '') + attachmentHtml + mediaHtml : renderMarkdown(msg.content || '') + mediaHtml;
                 const hAct = currentChatId && reactions[`${currentChatId}_${index}_heart`]
                   , lAct = currentChatId && reactions[`${currentChatId}_${index}_like`]
                   , dAct = currentChatId && reactions[`${currentChatId}_${index}_dislike`];
@@ -3646,117 +3594,82 @@
                 }, 250);
             }
             async function startVoiceInput() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) {
+                    toast('Voice input not supported');
+                    return;
+                }
                 if (isListening) {
                     stopVoiceInput();
                     return;
                 }
-                if (voiceStartPending) return;
-                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-                if (!SR) {
-                    toast('Voice input is not supported by this browser. Try a current version of Chrome or Edge.');
+                recognition = new SR();
+                const ct = document.getElementById('chatInput').value.trim();
+                const previousUserText = [...messages].reverse().find(m => m.role === 'user' && m.content)?.content || '';
+                const inputLang = replyLanguage !== 'auto' ? replyLanguage : (ct.length >= 2 ? detectLanguage(ct) : (previousUserText ? detectLanguage(previousUserText) : 'en'));
+                const recognitionLocale = LANG_LOCALES[inputLang];
+                if ((inputLang === 'ku' || inputLang === 'kmr') && !recognitionLocale) {
+                    toast('This browser does not provide reliable Kurdish speech recognition. Please type Kurdish text for now; the reader can still speak Kurdish replies.');
                     return;
                 }
-                if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-                    toast('Microphone access requires HTTPS (or localhost). Open Arizona AI using a secure connection.');
-                    return;
+                recognition.lang = recognitionLocale || navigator.language || 'en-US';
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                voiceTranscript = '';
+                recognition.onstart = () => {
+                    isListening = true;
+                    document.getElementById('listeningOverlay').classList.add('active');
+                    document.getElementById('voiceTranscript').textContent = 'Start speaking…';
+                    document.getElementById('voiceBtn').classList.add('mic-listening');
                 }
-                voiceStartPending = true;
-                const voiceBtn = document.getElementById('voiceBtn');
-                if (voiceBtn) voiceBtn.disabled = true;
-                try {
-                    // Explicitly request permission first so denied permissions are explained clearly.
-                    voicePermissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    recognition = new SR();
-                    const ct = document.getElementById('chatInput').value.trim();
-                    const previousUserText = [...messages].reverse().find(m => m.role === 'user' && m.content)?.content || '';
-                    const inputLang = replyLanguage !== 'auto' ? replyLanguage : (ct.length >= 2 ? detectLanguage(ct) : (previousUserText ? detectLanguage(previousUserText) : 'en'));
-                    const recognitionLocale = LANG_LOCALES[inputLang];
-                    if ((inputLang === 'ku' || inputLang === 'kmr') && !recognitionLocale) {
-                        releaseVoicePermission();
-                        recognition = null;
-                        toast('This browser does not provide reliable Kurdish speech recognition. You can still type Kurdish, and the reader can speak Kurdish replies.');
-                        return;
+                ;
+                recognition.onresult = (e) => {
+                    let intr = '';
+                    for (let i = e.resultIndex; i < e.results.length; i++) {
+                        if (e.results[i].isFinal)
+                            voiceTranscript += e.results[i][0].transcript + ' ';
+                        else
+                            intr += e.results[i][0].transcript;
                     }
-                    recognition.lang = recognitionLocale || navigator.language || 'en-US';
-                    recognition.continuous = true;
-                    recognition.interimResults = true;
-                    voiceTranscript = '';
-                    recognition.onstart = () => {
-                        isListening = true;
-                        document.getElementById('listeningOverlay').classList.add('active');
-                        document.getElementById('voiceTranscript').textContent = 'Start speaking…';
-                        document.getElementById('voiceBtn').classList.add('mic-listening');
-                    };
-                    recognition.onresult = (e) => {
-                        let intr = '';
-                        for (let i = e.resultIndex; i < e.results.length; i++) {
-                            if (e.results[i].isFinal) voiceTranscript += e.results[i][0].transcript + ' ';
-                            else intr += e.results[i][0].transcript;
-                        }
-                        document.getElementById('voiceTranscript').textContent = (voiceTranscript + intr).trim() || 'Start speaking…';
-                    };
-                    recognition.onerror = (e) => {
-                        const code = e?.error || 'unknown';
-                        stopVoiceInput(false);
-                        const messagesByError = {
-                            'not-allowed': 'Microphone permission was denied. Allow microphone access for this site in your browser settings, then try again.',
-                            'service-not-allowed': 'The browser speech service is blocked. Check browser permissions or try Chrome/Edge.',
-                            'no-speech': 'No speech was detected. Try again and speak closer to the microphone.',
-                            'audio-capture': 'No working microphone was found. Check your device and microphone selection.',
-                            'network': 'Speech recognition needs an internet connection. Check your connection and retry.'
-                        };
-                        if (code !== 'aborted') toast(messagesByError[code] || ('Voice input error: ' + code));
-                    };
-                    recognition.onend = () => {
-                        if (isListening) stopVoiceInput(true);
-                        else releaseVoicePermission();
-                    };
+                    document.getElementById('voiceTranscript').textContent = (voiceTranscript + intr).trim() || 'Start speaking…';
+                }
+                ;
+                recognition.onerror = (e) => {
+                    toast('Voice error: ' + e.error);
+                    stopVoiceInput();
+                }
+                ;
+                recognition.onend = () => {
+                    if (isListening)
+                        stopVoiceInput();
+                }
+                ;
+                try {
+                    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires a supported secure browser context.');
+                    const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mic.getTracks().forEach(track => track.stop());
                     recognition.start();
                 } catch (err) {
-                    releaseVoicePermission();
-                    recognition = null;
-                    const name = err?.name || '';
-                    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-                        toast('Microphone permission denied. Allow microphone access in your browser site settings and reload Arizona AI.');
-                    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-                        toast('No microphone was found. Connect or enable a microphone, then try again.');
-                    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-                        toast('Your microphone is busy or unavailable. Close other apps using it and retry.');
-                    } else {
-                        toast('Could not start voice input: ' + (err?.message || 'Check microphone permissions.'));
-                    }
-                } finally {
-                    voiceStartPending = false;
-                    if (voiceBtn) voiceBtn.disabled = false;
+                    const denied = err?.name === 'NotAllowedError' || err?.name === 'SecurityError';
+                    toast(denied ? 'Microphone permission was denied. Allow microphone access in your browser site settings.' : (err?.message || 'Could not start voice input'));
                 }
             }
-            function releaseVoicePermission() {
-                if (voicePermissionStream) {
-                    voicePermissionStream.getTracks().forEach(track => track.stop());
-                    voicePermissionStream = null;
-                }
-                const btn = document.getElementById('voiceBtn');
-                if (btn) btn.classList.remove('mic-listening');
-                const overlay = document.getElementById('listeningOverlay');
-                if (overlay) overlay.classList.remove('active');
-            }
-            function stopVoiceInput(keepTranscript = true) {
-                const activeRecognition = recognition;
-                recognition = null;
+            function stopVoiceInput() {
+                if (recognition)
+                    try {
+                        recognition.stop();
+                    } catch (_) {}
                 isListening = false;
-                if (activeRecognition) {
-                    activeRecognition.onend = null;
-                    try { activeRecognition.stop(); } catch (_) {}
-                }
-                releaseVoicePermission();
-                const ft = keepTranscript ? voiceTranscript.trim() : '';
+                document.getElementById('listeningOverlay').classList.remove('active');
+                document.getElementById('voiceBtn').classList.remove('mic-listening');
+                const ft = voiceTranscript.trim();
                 if (ft) {
                     const inp = document.getElementById('chatInput');
                     inp.value = (inp.value + ' ' + ft).trim();
                     autoResize(inp);
                     updateLangIndicator(inp.value);
                     inp.focus();
-                    toast('Voice captured');
+                    toast('Voice captured ✅');
                 }
                 voiceTranscript = '';
             }
@@ -3778,139 +3691,43 @@
                 }
             }
             function addPickedFiles(files) {
+                const allowed = /^(image\/(jpeg|png|webp|gif)|audio\/(mpeg|mp3|wav|x-wav|ogg|webm|mp4|m4a|aac|flac)|video\/(mp4|webm|quicktime)|application\/(pdf|msword|vnd.openxmlformats-officedocument.wordprocessingml.document)|text\/(plain|csv))$/i;
                 for (const f of files) {
-                    if (f.size > 11 * 1024 * 1024) {
-                        toast(`${f.name} is larger than 11 MB. Please choose a smaller image.`);
-                        continue;
-                    }
-                    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes((f.type || '').toLowerCase())) {
-                        toast('Supported image formats: JPG, PNG, WEBP and GIF.');
-                        continue;
-                    }
-                    if (pendingFiles.length >= 4) {
-                        toast('Max 4 images');
-                        break;
-                    }
+                    if (f.size > 100 * 1024 * 1024) { toast(`${f.name}: maximum file size is 100 MB`); continue; }
+                    if (!allowed.test(f.type) && !/\.(pdf|txt|doc|docx|csv)$/i.test(f.name)) { toast(`${f.name}: unsupported file type`); continue; }
+                    if (pendingFiles.length >= 4) { toast('Maximum 4 attachments'); break; }
                     pendingFiles.push(f);
                     pendingFileUrls.push(URL.createObjectURL(f));
                 }
                 renderAttachPreview();
             }
             function fileToCompressedDataUrl(file, maxDim=1280, quality=0.85) {
-                return new Promise( (resolve, reject) => {
-                    const r = new FileReader();
-                    r.onerror = reject;
+                return new Promise((resolve, reject) => {
+                    const r = new FileReader(); r.onerror = reject;
                     r.onload = () => {
-                        const img = new Image();
-                        img.onerror = () => resolve(r.result);
+                        if (!file.type.startsWith('image/')) { resolve(r.result); return; }
+                        const img = new Image(); img.onerror = () => resolve(r.result);
                         img.onload = () => {
-                            let w = img.width
-                              , h = img.height;
-                            if (w > maxDim || h > maxDim) {
-                                if (w >= h) {
-                                    h = Math.round(h * maxDim / w);
-                                    w = maxDim;
-                                } else {
-                                    w = Math.round(w * maxDim / h);
-                                    h = maxDim;
-                                }
-                            }
-                            const c = document.createElement('canvas');
-                            c.width = w;
-                            c.height = h;
-                            c.getContext('2d').drawImage(img, 0, 0, w, h);
-                            resolve(c.toDataURL('image/jpeg', quality));
-                        }
-                        ;
-                        img.src = r.result;
-                    }
-                    ;
-                    r.readAsDataURL(file);
-                }
-                );
-            }
-            function renderAttachPreview() {
-                const p = document.getElementById('attachPreview');
-                if (!p) return;
-                if (!pendingFiles.length) {
-                    p.classList.remove('active');
-                    p.innerHTML = '';
-                    return;
-                }
-                p.classList.add('active');
-                const cards = pendingFiles.map((f, i) => {
-                    const safeName = escapeHtml(f.name || 'image');
-                    return `<div class="attach-card" style="position:relative;">
-                        <div class="thumb"><img src="${pendingFileUrls[i]}" alt="Attachment preview"></div>
-                        <div class="attach-file-name" title="${safeName}">${safeName}</div>
-                        <button class="remove" ${isUploading ? 'disabled' : ''} style="position:absolute;top:-4px;right:-4px;background:rgba(255,71,87,.9);border-radius:50%;width:18px;height:18px;padding:0;font-size:10px;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;" onclick="removeAttach(${i})"><i class="fas fa-times"></i></button>
-                    </div>`;
-                }).join('');
-                const status = isUploading
-                    ? `${escapeHtml(uploadStatus || 'Uploading…')} ${Math.round(uploadProgress)}%`
-                    : `${pendingFiles.length} image${pendingFiles.length > 1 ? 's' : ''} · Ready to send`;
-                p.innerHTML = cards + `<div class="info" style="min-width:90px;"><div class="name">${isUploading ? 'Uploading…' : 'Attachments'}</div><div class="meta">${status}</div>${isUploading ? `<div class="attach-progress"><span style="width:${Math.round(uploadProgress)}%"></span></div>` : ''}</div>`;
-            }
-            function removeAttach(i) {
-                if (isUploading) return;
-                if (pendingFileUrls[i])
-                    URL.revokeObjectURL(pendingFileUrls[i]);
-                pendingFiles.splice(i, 1);
-                pendingFileUrls.splice(i, 1);
-                renderAttachPreview();
-            }
-            function clearAttachment() {
-                if (isUploading) return;
-                pendingFileUrls.forEach(u => URL.revokeObjectURL(u));
-                pendingFiles = [];
-                pendingFileUrls = [];
-                renderAttachPreview();
-            }
-
-            async function uploadImageWithProgress(file, index, total) {
-                const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-                if (sessionError) throw sessionError;
-                const token = sessionData?.session?.access_token;
-                if (!token) throw new Error('Your session expired. Please sign in again.');
-                const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-                const path = `${currentUser.id}/ai-${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
-                const baseUrl = supabaseClient.supabaseUrl || window.SUPABASE_URL;
-                const anonKey = supabaseClient.supabaseKey || window.SUPABASE_ANON_KEY;
-                if (!baseUrl || !anonKey) throw new Error('Storage configuration is missing.');
-                const encodedPath = path.split('/').map(encodeURIComponent).join('/');
-                const endpoint = `${baseUrl.replace(/\/$/, '')}/storage/v1/object/ai_uploads/${encodedPath}`;
-                return await new Promise((resolve, reject) => {
-                    const xhr = new XMLHttpRequest();
-                    xhr.open('POST', endpoint, true);
-                    xhr.setRequestHeader('apikey', anonKey);
-                    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-                    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-                    xhr.setRequestHeader('x-upsert', 'false');
-                    xhr.upload.onprogress = (event) => {
-                        if (!event.lengthComputable) return;
-                        const oneFile = event.loaded / event.total;
-                        const overall = ((index + oneFile) / total) * 100;
-                        setUploadingUI(true, overall, `Uploading ${index + 1}/${total}`);
-                    };
-                    xhr.onerror = () => reject(new Error('Network error while uploading. Check your connection and retry.'));
-                    xhr.onabort = () => reject(new Error('Upload was cancelled.'));
-                    xhr.onload = () => {
-                        if (xhr.status < 200 || xhr.status >= 300) {
-                            let detail = `Storage upload failed (${xhr.status}).`;
-                            try { const body = JSON.parse(xhr.responseText); detail = body.message || body.error || detail; } catch (_) {}
-                            reject(new Error(detail));
-                            return;
-                        }
-                        const { data } = supabaseClient.storage.from('ai_uploads').getPublicUrl(path);
-                        if (!data?.publicUrl) {
-                            reject(new Error('Upload completed but the public file URL could not be created.'));
-                            return;
-                        }
-                        resolve(data.publicUrl);
-                    };
-                    xhr.send(file);
+                            let w=img.width,h=img.height;
+                            if (w>maxDim||h>maxDim) { if(w>=h){h=Math.round(h*maxDim/w);w=maxDim;}else{w=Math.round(w*maxDim/h);h=maxDim;} }
+                            const c=document.createElement('canvas'); c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+                            resolve(c.toDataURL('image/jpeg',quality));
+                        }; img.src=r.result;
+                    }; r.readAsDataURL(file);
                 });
             }
+            function renderAttachPreview() {
+                const p=document.getElementById('attachPreview'); if(!p)return;
+                if(!pendingFiles.length){p.classList.remove('active');p.innerHTML='';return;}
+                p.classList.add('active');
+                p.innerHTML=pendingFiles.map((f,i)=>{
+                    const u=pendingFileUrls[i], isImg=f.type.startsWith('image/'), isAudio=f.type.startsWith('audio/'), isVideo=f.type.startsWith('video/');
+                    const visual=isImg?`<img src="${u}" alt="">`: `<div class="thumb" style="display:flex;align-items:center;justify-content:center;color:#8ab4ff;font-size:22px;"><i class="fas ${isAudio?'fa-music':isVideo?'fa-video':'fa-file-lines'}"></i></div>`;
+                    return `<div style="position:relative;max-width:110px;"><div class="thumb">${visual}</div><div class="meta" title="${escapeHtml(f.name)}" style="max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;">${escapeHtml(f.name)}</div><button class="remove" style="position:absolute;top:-4px;right:-4px;background:rgba(255,71,87,.9);border-radius:50%;width:18px;height:18px;padding:0;font-size:10px;color:#fff;border:none;cursor:pointer;" onclick="removeAttach(${i})"><i class="fas fa-times"></i></button></div>`;
+                }).join('')+`<div class="info" style="min-width:60px;"><div class="name">${pendingFiles.length} attachment${pendingFiles.length>1?'s':''}</div><div class="meta">Ready to upload</div></div>`;
+            }
+            function removeAttach(i) { if(pendingFileUrls[i])URL.revokeObjectURL(pendingFileUrls[i]);pendingFiles.splice(i,1);pendingFileUrls.splice(i,1);renderAttachPreview(); }
+            function clearAttachment() { pendingFileUrls.forEach(u=>URL.revokeObjectURL(u));pendingFiles=[];pendingFileUrls=[];renderAttachPreview(); }
 
             /* INTENT DETECTION */
             function buildContextualPrompt(rawText) {
@@ -3959,48 +3776,24 @@
             function setSendingUI(active) {
                 isSending = active;
                 const btn = document.getElementById('sendBtn');
-                if (!btn) return;
                 if (active) {
                     btn.classList.add('stopping');
                     btn.innerHTML = '<i class="fas fa-stop"></i>';
-                    btn.title = 'Stop generation';
+                    btn.title = 'Stop';
                     btn.disabled = false;
                 } else {
                     btn.classList.remove('stopping');
                     btn.innerHTML = '<i class="fas fa-arrow-up"></i>';
                     btn.title = 'Send';
-                    btn.disabled = isUploading;
+                    btn.disabled = false;
                 }
-            }
-            function setUploadingUI(active, progress = 0, status = '') {
-                isUploading = active;
-                uploadProgress = Math.max(0, Math.min(100, Number(progress) || 0));
-                uploadStatus = status || (active ? 'Uploading attachment…' : '');
-                const btn = document.getElementById('sendBtn');
-                const input = document.getElementById('chatInput');
-                const attachBtn = document.getElementById('attachBtn');
-                const voiceBtn = document.getElementById('voiceBtn');
-                if (input) input.disabled = active;
-                if (attachBtn) attachBtn.disabled = active;
-                if (voiceBtn) voiceBtn.disabled = active;
-                if (btn && !isSending) {
-                    btn.disabled = active;
-                    btn.classList.toggle('uploading', active);
-                    btn.innerHTML = active ? '<i class="fas fa-spinner fa-spin"></i>' : '<i class="fas fa-arrow-up"></i>';
-                    btn.title = active ? uploadStatus : 'Send';
-                }
-                renderAttachPreview();
             }
             function onSendOrStop() {
-                if (isUploading) {
-                    toast('Please wait until the attachment finishes uploading.');
-                    return;
-                }
                 if (isSending && currentAbort) {
                     currentAbort.abort();
                     currentAbort = null;
                     setSendingUI(false);
-                    toast('Generation stopped');
+                    toast('Stopped');
                     return;
                 }
                 sendMessage();
@@ -4072,6 +3865,7 @@
                             user_profile: userProfile,
                             image_url: attachedUrls[0] || undefined,
                             multi_images: attachedUrls.length > 1 ? attachedUrls : [],
+                            uploaded_files: userMsg.uploaded_files || [],
                             aspect_ratio: currentRatio !== 'auto' ? currentRatio : undefined
                         })
                     });
@@ -4171,7 +3965,7 @@
             }
 
             async function sendMessage() {
-                if (isSending || isUploading)
+                if (isSending)
                     return;
                 if (!currentUser) {
                     toast('Please sign in');
@@ -4201,40 +3995,43 @@
                     openPlanModal();
                     return;
                 }
-                const uploadedUrls = [];
-                if (pendingFiles.length) {
-                    setUploadingUI(true, 0, 'Preparing upload…');
-                    try {
-                        const filesToUpload = pendingFiles.slice();
-                        for (let i = 0; i < filesToUpload.length; i++) {
-                            setUploadingUI(true, (i / filesToUpload.length) * 100, `Uploading ${i + 1}/${filesToUpload.length}`);
-                            const url = await uploadImageWithProgress(filesToUpload[i], i, filesToUpload.length);
-                            if (!url || !/^https:\/\//i.test(url)) throw new Error('The uploaded attachment URL is invalid.');
-                            uploadedUrls.push(url);
-                        }
-                        setUploadingUI(true, 100, 'Upload complete');
-                    } catch (uploadError) {
-                        setUploadingUI(false);
-                        toast('Attachment upload failed: ' + (uploadError?.message || 'Please retry.'));
-                        return; // Keep the selected files so the user can retry.
+                // Lock the composer before network upload to prevent duplicate sends.
+                isSending = true; setSendingUI(true);
+                const uploadedFiles = [];
+                try {
+                    for (const file of pendingFiles) {
+                        const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8) || 'bin';
+                        const path = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+                        const {data: up, error: upErr} = await supabaseClient.storage.from('ai_uploads').upload(path, file, { cacheControl:'3600', contentType:file.type || 'application/octet-stream', upsert:false });
+                        if (upErr || !up?.path) throw new Error(`Upload failed for ${file.name}: ${upErr?.message || 'storage did not return a path'}`);
+                        uploadedFiles.push({ path:up.path, name:file.name, mime_type:file.type || 'application/octet-stream', size:file.size });
                     }
-                    setUploadingUI(false);
+                } catch (uploadErr) {
+                    toast(uploadErr?.message || 'Attachment upload failed. Your files are still attached; please retry.');
+                    isSending = false; setSendingUI(false); return;
                 }
+                const uploadedUrls = pendingFiles.map((f,i)=>pendingFileUrls[i]);
                 inp.value = '';
                 autoResize(inp);
                 updateLangIndicator('');
                 messages.push({
                     role: 'user',
                     content: text || '',
-                    media_url: uploadedUrls[0] || null,
-                    media_urls: uploadedUrls.length > 1 ? uploadedUrls : undefined,
-                    media_type: uploadedUrls.length ? 'image' : null
+                    media_url: null,
+                    media_urls: undefined,
+                    uploaded_files: uploadedFiles,
+                    media_type: uploadedFiles.length ? 'attachment' : null,
                 });
                 clearAttachment();
                 if (text)
                     learnFromMessage(text);
                 try {
-                    await createChatIfNeeded(text || '[image]');
+                    await createChatIfNeeded(text || '[attachment]');
+                    if (uploadedFiles.length) {
+                        const assets = uploadedFiles.map(f => ({ user_id:currentUser.id, asset_type:f.mime_type.startsWith('image/')?'image':f.mime_type.startsWith('audio/')?'audio':f.mime_type.startsWith('video/')?'video':'document', storage_bucket:'ai_uploads', storage_path:f.path, original_name:f.name, mime_type:f.mime_type, file_size_bytes:f.size, source:'chat', metadata:{chat_id:currentChatId} }));
+                        const {error:assetErr} = await supabaseClient.from('ai_library_assets').insert(assets);
+                        if (assetErr) console.warn('[Arizona AI] Library metadata save failed:', assetErr.message);
+                    }
                     const dbUrl = uploadedUrls[0] && !uploadedUrls[0].startsWith('data:') ? uploadedUrls[0] : null;
                     await supabaseClient.from('ai_messages').insert({
                         chat_id: currentChatId,
@@ -4275,7 +4072,8 @@
                     image_url: uploadedUrls[0] || undefined,
                     multi_images: uploadedUrls.length > 1 ? uploadedUrls : [],
                     aspect_ratio: currentRatio !== 'auto' ? currentRatio : undefined,
-                    duration_sec: videoIntent ? 10 : (audioIntent ? 60 : undefined)
+                    duration_sec: videoIntent ? 10 : (audioIntent ? 60 : undefined),
+                    uploaded_files: uploadedFiles
                 };
 
                 try {
@@ -4450,10 +4248,14 @@
             }
 
             /* VIEWERS, LINK PREVIEW, UTILS */
+            let currentViewerImageUrl = '';
             function viewImage(url) {
+                currentViewerImageUrl = url;
                 document.getElementById('imageViewerImg').src = url;
+                const dl = document.getElementById('imageViewerDownload'); if (dl) dl.href = url;
                 document.getElementById('imageViewer').classList.add('active');
             }
+            async function copyImageLink() { if (!currentViewerImageUrl) return; try { await navigator.clipboard.writeText(currentViewerImageUrl); toast('Image link copied'); } catch (_) { toast('Could not copy image link'); } }
             function closeImageViewer() {
                 document.getElementById('imageViewer').classList.remove('active');
             }
